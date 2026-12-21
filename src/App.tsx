@@ -101,7 +101,7 @@ export default function App() {
 
       {/* Desktop Sidebar */}
       <aside className="hidden lg:flex lg:w-60 lg:flex-col lg:fixed lg:inset-y-0 lg:z-20 border-r border-slate-700/60 bg-slate-900/90 text-slate-100 backdrop-blur-md">
-        <div className="flex h-16 items-center px-6 border-b border-slate-700/60">
+        <div className="flex h-[76px] items-center px-6 border-b border-slate-700/60">
           <button
             type="button"
             onClick={() => handleSelectNav('overview')}
@@ -213,7 +213,7 @@ export default function App() {
       {/* Main Content Shell */}
       <div className="relative z-10 flex flex-1 flex-col lg:pl-60 min-w-0">
         {/* Top Header */}
-        <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-4 border-b border-slate-200/80 bg-white/84 px-4 backdrop-blur-md sm:px-6 lg:px-8">
+        <header className="sticky top-0 z-30 flex h-[76px] items-center justify-between gap-4 border-b border-slate-200/80 bg-white/84 px-4 backdrop-blur-md sm:px-6 lg:px-8">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
@@ -249,11 +249,11 @@ export default function App() {
               <span className="hidden sm:inline">Export Cross-Ref CSV</span>
               <span className="sm:hidden">Export</span>
             </button>
-            <div className="h-6 w-px bg-slate-200 shrink-0" aria-hidden="true" />
+            <div className="h-8 w-px bg-slate-200 shrink-0" aria-hidden="true" />
             <img
-              src="/assets/aistudio/Logo_Infranexia_cf28bfa6.png"
+              src="/assets/aistudio/Logo_Infranexia_transparent.png"
               alt="InfraNexia"
-              className="h-7 sm:h-8 w-auto object-contain shrink-0"
+              className="h-9 sm:h-11 w-auto object-contain shrink-0 mix-blend-multiply"
               referrerPolicy="no-referrer"
             />
           </div>
