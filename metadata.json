@@ -1,0 +1,6 @@
+{
+  "name": "CNOP Recon — Satellite Incident & Billing Dashboard",
+  "description": "Cross-reference dashboard reconciling satellite incident tickets against CNOP billing site inventory, duplicate logs, unmatched sites, and regional exposure.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

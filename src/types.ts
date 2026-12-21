@@ -1,0 +1,97 @@
+export type IncidentStatus = 'OPEN' | 'CLOSED';
+
+export type IncidentType =
+  | 'LOW_DOWN'
+  | 'PACKETLOSS_QUALITY'
+  | 'NOBILLING_DOWN'
+  | 'DOWN'
+  | 'MINOR_DOWN';
+
+export type RfoCategory =
+  | 'Monitoring/Auto-UP'
+  | 'Power'
+  | 'No Action'
+  | 'PIC/Akses Lokasi'
+  | 'Perangkat/Config'
+  | 'Cuaca/Sinyal';
+
+export interface IncidentRecord {
+  id: number;
+  ticketNumber: string;
+  siteId: string;
+  subCode: string;
+  siteName: string;
+  regional: string;
+  incidentType: IncidentType;
+  status: IncidentStatus;
+  rfoCategory: RfoCategory;
+  rfoDetail: string;
+  lastOnline: string;
+  isDuplicateLog: boolean;
+}
+
+export interface BillingSiteRecord {
+  no: number;
+  cnopCategory: string;
+  provider: string;
+  regionRaw: string;
+  region: string;
+  hasRegionWhitespace: boolean;
+  siteId: string;
+  siteName: string;
+  farSiteId: string;
+  farSiteName: string;
+  farSiteHub: string;
+}
+
+export interface CrossReferencedIncident extends IncidentRecord {
+  isMatchedInBilling: boolean;
+  billingMatches: BillingSiteRecord[];
+  primaryBilling: BillingSiteRecord | null;
+  hasNameDiscrepancy: boolean;
+  hasConflictingTicketStatus: boolean;
+  isNoBillingParadox: boolean;
+  duplicateGroupCount: number;
+}
+
+export interface EnrichedBillingSite extends BillingSiteRecord {
+  incidentCount: number;
+  openIncidentCount: number;
+  uniqueTicketCount: number;
+  isDuplicateSiteId: boolean;
+  isBlankSiteId: boolean;
+  incidents: IncidentRecord[];
+}
+
+export interface SiteAuditSummary {
+  siteId: string;
+  ticketSiteNames: string[];
+  billingSiteName: string | null;
+  billingRegion: string | null;
+  billingProvider: string | null;
+  billingHub: string | null;
+  ticketRegionals: string[];
+  totalLogs: number;
+  uniqueTickets: number;
+  openLogs: number;
+  closedLogs: number;
+  duplicateLogs: number;
+  isMatched: boolean;
+  hasNameDiscrepancy: boolean;
+  rfoBreakdown: Record<string, number>;
+  incidentTypes: string[];
+  incidents: IncidentRecord[];
+}
+
+export type NavSection = 'overview' | 'incidents' | 'inventory' | 'reconciliation';
+
+export interface IncidentFilterState {
+  search: string;
+  status: 'ALL' | IncidentStatus;
+  rfoCategory: string;
+  incidentType: string;
+  regional: string;
+  matchStatus: 'ALL' | 'MATCHED' | 'UNMATCHED';
+  duplicateMode: 'ALL' | 'PRIMARY' | 'DUPLICATES';
+  siteId: string;
+}
