@@ -100,12 +100,12 @@ export default function App() {
       </div>
 
       {/* Desktop Sidebar */}
-      <aside className="hidden lg:flex lg:w-60 lg:flex-col lg:fixed lg:inset-y-0 lg:z-20 border-r border-slate-200/80 bg-white/88 backdrop-blur-md">
-        <div className="flex h-16 items-center px-6 border-b border-slate-200">
+      <aside className="hidden lg:flex lg:w-60 lg:flex-col lg:fixed lg:inset-y-0 lg:z-20 border-r border-slate-700/60 bg-slate-900/90 text-slate-100 backdrop-blur-md">
+        <div className="flex h-16 items-center px-6 border-b border-slate-700/60">
           <button
             type="button"
             onClick={() => handleSelectNav('overview')}
-            className="font-display text-base font-bold tracking-tight text-slate-900 whitespace-nowrap"
+            className="font-display text-base font-bold tracking-tight text-white whitespace-nowrap"
           >
             CNOP Recon
           </button>
@@ -122,8 +122,8 @@ export default function App() {
                 onClick={() => handleSelectNav(item.id)}
                 className={`flex w-full items-center justify-between rounded-md px-3 py-2 text-sm font-medium transition-colors whitespace-nowrap ${
                   isActive
-                    ? 'bg-slate-900 text-white'
-                    : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900'
+                    ? 'bg-blue-600 text-white'
+                    : 'text-slate-300 hover:bg-white/10 hover:text-white'
                 }`}
               >
                 <span className="inline-flex items-center gap-2.5">
@@ -133,7 +133,7 @@ export default function App() {
                 {typeof item.count === 'number' && (
                   <span
                     className={`font-mono text-xs tabular-nums ${
-                      isActive ? 'text-slate-300' : 'text-slate-400'
+                      isActive ? 'text-blue-100' : 'text-slate-400'
                     }`}
                   >
                     {item.count}
@@ -144,8 +144,8 @@ export default function App() {
           })}
         </nav>
 
-        <div className="border-t border-slate-200 px-5 py-4 text-xs text-slate-500 space-y-1 tabular-nums">
-          <div className="font-medium text-slate-700">Dataset Snapshot</div>
+        <div className="border-t border-slate-700/60 px-5 py-4 text-xs text-slate-400 space-y-1 tabular-nums">
+          <div className="font-medium text-slate-200">Dataset Snapshot</div>
           <div>60 incident logs · 55 unique</div>
           <div>158 CNOP sites · 35 ticket sites</div>
         </div>
@@ -154,21 +154,21 @@ export default function App() {
       {/* Mobile Sidebar Drawer */}
       {mobileMenuOpen && (
         <div
-          className="fixed inset-0 z-40 flex lg:hidden bg-slate-900/30"
+          className="fixed inset-0 z-40 flex lg:hidden bg-slate-950/50"
           onClick={() => setMobileMenuOpen(false)}
         >
           <aside
-            className="flex w-64 flex-col bg-white border-r border-slate-200 shadow-xl"
+            className="flex w-64 flex-col bg-slate-900/95 text-slate-100 border-r border-slate-700/60 backdrop-blur-md shadow-xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex h-16 items-center justify-between px-5 border-b border-slate-200">
-              <span className="font-display text-base font-bold tracking-tight text-slate-900">
+            <div className="flex h-16 items-center justify-between px-5 border-b border-slate-700/60">
+              <span className="font-display text-base font-bold tracking-tight text-white">
                 CNOP Recon
               </span>
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen(false)}
-                className="flex h-9 w-9 items-center justify-center rounded-md text-slate-600 hover:bg-slate-100"
+                className="flex h-9 w-9 items-center justify-center rounded-md text-slate-300 hover:bg-white/10 hover:text-white"
                 aria-label="Close navigation menu"
               >
                 <X className="h-4 w-4" />
@@ -185,8 +185,8 @@ export default function App() {
                     onClick={() => handleSelectNav(item.id)}
                     className={`flex w-full items-center justify-between rounded-md px-3 py-2.5 text-sm font-medium whitespace-nowrap ${
                       isActive
-                        ? 'bg-slate-900 text-white'
-                        : 'text-slate-700 hover:bg-slate-100'
+                        ? 'bg-blue-600 text-white'
+                        : 'text-slate-300 hover:bg-white/10 hover:text-white'
                     }`}
                   >
                     <span className="inline-flex items-center gap-2.5">
@@ -196,7 +196,7 @@ export default function App() {
                     {typeof item.count === 'number' && (
                       <span
                         className={`font-mono text-xs tabular-nums ${
-                          isActive ? 'text-slate-300' : 'text-slate-400'
+                          isActive ? 'text-blue-100' : 'text-slate-400'
                         }`}
                       >
                         {item.count}
