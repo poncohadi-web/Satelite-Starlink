@@ -397,7 +397,14 @@ export function computeFilteredStats(rows: CrossReferencedIncident[]) {
   return {
     rfoBreakdown: Array.from(rfoMap.values()).sort((a, b) => b.total - a.total),
     typeBreakdown: Array.from(typeMap.values()).sort((a, b) => b.total - a.total),
-    regionalBreakdown: Array.from(regMap.values()).sort((a, b) => b.total - a.total),
+    regionalBreakdown: Array.from(regMap.values()).sort((a, b) => {
+      const na = a.regional.match(/(\d+)$/);
+      const nb = b.regional.match(/(\d+)$/);
+      const diff =
+        (na ? Number(na[1]) : Number.MAX_SAFE_INTEGER) -
+        (nb ? Number(nb[1]) : Number.MAX_SAFE_INTEGER);
+      return diff || a.regional.localeCompare(b.regional);
+    }),
     regionalMatrix: Array.from(matrixMap.values())
       .map((m) => ({
         regional: m.regional,
@@ -670,4 +677,4 @@ export const RFO_CATEGORIES = [
 
 export const INCIDENT_TYPES = ['DOWN', 'PACKETLOSS_QUALITY'];
 
-export const REGIONALS = ['REGTSEL11', 'REGTSEL9', 'REGTSEL8', 'REGTSEL7'];
+export const REGIONALS = ['REGTSEL7', 'REGTSEL8', 'REGTSEL9', 'REGTSEL11'];

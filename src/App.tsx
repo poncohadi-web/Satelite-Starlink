@@ -397,13 +397,33 @@ export default function App() {
 
       {/* Desktop Sidebar */}
       <aside className="hidden lg:flex lg:w-60 lg:flex-col lg:fixed lg:inset-y-0 lg:z-20 border-r border-slate-700/60 bg-slate-900/90 text-slate-100 backdrop-blur-md">
-        <div className="flex h-[76px] items-center px-6 border-b border-slate-700/60">
+        <div className="flex h-[76px] items-center px-5 border-b border-slate-700/60">
           <button
             type="button"
             onClick={() => handleSelectNav('overview')}
-            className="font-display text-base font-bold tracking-tight text-white whitespace-nowrap"
+            className="flex items-center gap-2.5 text-left"
           >
-            Telkomsat Starlink
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              viewBox="0 0 64 64"
+              width="36"
+              height="36"
+              className="shrink-0"
+              aria-hidden="true"
+            >
+              <rect width="64" height="64" rx="16" fill="#E11D48" />
+              <g transform="rotate(-45 32 32)">
+                <rect x="27" y="24" width="10" height="16" rx="2" fill="#FFFFFF" />
+                <rect x="6" y="26" width="18" height="12" rx="2" fill="#FDA4AF" />
+                <rect x="40" y="26" width="18" height="12" rx="2" fill="#FDA4AF" />
+                <line x1="15" y1="26" x2="15" y2="38" stroke="#E11D48" strokeWidth="1.5" />
+                <line x1="49" y1="26" x2="49" y2="38" stroke="#E11D48" strokeWidth="1.5" />
+                <circle cx="32" cy="44" r="2.5" fill="#FDE047" />
+              </g>
+            </svg>
+            <span className="font-display text-sm font-bold leading-tight tracking-tight text-white whitespace-nowrap">
+              Telkomsat Starlink
+            </span>
           </button>
         </div>
 
@@ -472,10 +492,30 @@ export default function App() {
             className="flex w-64 flex-col bg-slate-900/95 text-slate-100 border-r border-slate-700/60 backdrop-blur-md shadow-xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex h-16 items-center justify-between px-5 border-b border-slate-700/60">
-              <span className="font-display text-base font-bold tracking-tight text-white">
-                Telkomsat Starlink
-              </span>
+            <div className="flex h-16 items-center justify-between px-4 border-b border-slate-700/60">
+              <div className="flex items-center gap-2.5">
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  viewBox="0 0 64 64"
+                  width="34"
+                  height="34"
+                  className="shrink-0"
+                  aria-hidden="true"
+                >
+                  <rect width="64" height="64" rx="16" fill="#E11D48" />
+                  <g transform="rotate(-45 32 32)">
+                    <rect x="27" y="24" width="10" height="16" rx="2" fill="#FFFFFF" />
+                    <rect x="6" y="26" width="18" height="12" rx="2" fill="#FDA4AF" />
+                    <rect x="40" y="26" width="18" height="12" rx="2" fill="#FDA4AF" />
+                    <line x1="15" y1="26" x2="15" y2="38" stroke="#E11D48" strokeWidth="1.5" />
+                    <line x1="49" y1="26" x2="49" y2="38" stroke="#E11D48" strokeWidth="1.5" />
+                    <circle cx="32" cy="44" r="2.5" fill="#FDE047" />
+                  </g>
+                </svg>
+                <span className="font-display text-sm font-bold tracking-tight text-white whitespace-nowrap">
+                  Telkomsat Starlink
+                </span>
+              </div>
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen(false)}
@@ -620,7 +660,7 @@ export default function App() {
           <div className="mx-auto flex max-w-[1440px] items-center justify-between px-4 py-3.5 text-xs text-slate-600 sm:px-6 lg:px-8">
             <span>Telkomsat Starlink · Monitoring &amp; Master Site</span>
             <span>
-              Dibuat oleh <strong className="font-semibold text-slate-900">Ponco Hadi M.</strong>
+              Dibuat oleh <strong className="font-bold text-red-600">Ponco Hadi M.</strong> · 2026
             </span>
           </div>
         </footer>
