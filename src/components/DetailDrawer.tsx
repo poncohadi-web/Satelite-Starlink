@@ -35,12 +35,12 @@ export function DetailDrawer({
     const summary = DATASET.siteSummaries.find((s) => s.siteId === selection.siteId);
     title = selection.siteId;
     subtitle = summary
-      ? `${summary.billingSiteName ?? summary.ticketSiteNames.join(' / ')} · ${summary.totalLogs} incident log(s)`
-      : 'Site Cross-Reference';
+      ? `${summary.billingSiteName ?? summary.ticketSiteNames.join(' / ')} · ${summary.totalLogs} log tiket`
+      : 'Detail Rekonsiliasi Site';
     siteId = selection.siteId;
   } else {
-    title = selection.item.siteId || `Row #${selection.item.no}`;
-    subtitle = `${selection.item.siteName} · CNOP Inventory #${selection.item.no}`;
+    title = selection.item.siteId || `Baris #${selection.item.no}`;
+    subtitle = `${selection.item.siteName} · Master Site #${selection.item.no}`;
     siteId = selection.item.siteId;
   }
 
@@ -58,11 +58,11 @@ export function DetailDrawer({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex justify-end bg-slate-900/30 backdrop-blur-[1px]"
+      className="fixed inset-0 z-50 flex justify-end bg-slate-900/35 backdrop-blur-[1px]"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
-      aria-label="Cross-reference details"
+      aria-label="Detail rekonsiliasi site dan tiket"
     >
       <div
         className="flex h-full w-full max-w-xl flex-col border-l border-slate-200 bg-white shadow-xl"
@@ -79,55 +79,54 @@ export function DetailDrawer({
             type="button"
             onClick={onClose}
             className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-slate-200 text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-blue-600"
-            aria-label="Close detail panel"
+            aria-label="Tutup panel detail"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
         <div className="flex-1 overflow-y-auto px-6 py-5 space-y-6">
-          {/* Primary Incident Block */}
           {selection.kind === 'incident' && (
             <section className="space-y-3">
               <div className="flex items-center justify-between">
-                <h3 className="text-xs font-semibold text-slate-900">Incident Log Details</h3>
+                <h3 className="text-xs font-semibold text-slate-900">Detail Log Tiket</h3>
                 <span
                   className={`text-xs font-medium ${
                     selection.item.status === 'OPEN' ? 'text-red-700' : 'text-emerald-700'
                   }`}
                 >
                   {selection.item.status}
-                  {selection.item.isDuplicateLog ? ' · Duplicate Log' : ' · Primary Log'}
+                  {selection.item.isDuplicateLog ? ' · Log Duplikat' : ' · Log Utama'}
                 </span>
               </div>
 
               {(selection.item.hasConflictingTicketStatus ||
-                !selection.item.isMatchedInBilling ||
+                (!selection.item.isMatchedInBilling && !selection.item.isRegionFallbackMapped) ||
                 selection.item.isNoBillingParadox ||
                 selection.item.hasNameDiscrepancy) && (
                 <div className="rounded-md border border-amber-200 bg-amber-50/70 p-3.5 text-xs text-amber-900 space-y-1.5">
                   <div className="flex items-center gap-2 font-semibold">
                     <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-amber-700" />
-                    Reconciliation flags detected
+                    Catatan rekonsiliasi terdeteksi
                   </div>
                   {selection.item.hasConflictingTicketStatus && (
                     <p>
-                      Conflicting ticket state: {selection.item.ticketNumber} contains both OPEN and CLOSED entries.
+                      Konflik status tiket: {selection.item.ticketNumber} memiliki entri OPEN dan CLOSED sekaligus.
                     </p>
                   )}
-                  {!selection.item.isMatchedInBilling && (
+                  {!selection.item.isMatchedInBilling && !selection.item.isRegionFallbackMapped && (
                     <p>
-                      Site ID <span className="font-mono">{selection.item.siteId}</span> was not found in the CNOP billing inventory (158 records).
+                      Site ID <span className="font-mono">{selection.item.siteId}</span> tidak ditemukan pada Master Data Site ({DATASET.reconciliationSummary.totalBillingRows} baris).
                     </p>
                   )}
                   {selection.item.isNoBillingParadox && (
                     <p>
-                      Incident type is <span className="font-mono">NOBILLING_DOWN</span>, yet this Site ID exists in CNOP billing inventory (Row #{selection.item.primaryBilling?.no}).
+                      Jenis gangguan <span className="font-mono">NOBILLING_DOWN</span>, namun Site ID terdaftar di Master Site (Baris #{selection.item.primaryBilling?.no}).
                     </p>
                   )}
                   {selection.item.hasNameDiscrepancy && (
                     <p>
-                      Site name mismatch: Ticket says &ldquo;{selection.item.siteName}&rdquo; while billing lists &ldquo;{selection.item.primaryBilling?.siteName}&rdquo;.
+                      Nama site berbeda: Tiket tertulis &ldquo;{selection.item.siteName}&rdquo;, Master Site tertulis &ldquo;{selection.item.primaryBilling?.siteName}&rdquo;.
                     </p>
                   )}
                 </div>
@@ -145,17 +144,17 @@ export function DetailDrawer({
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-xs text-slate-500">Ticket Regional</dt>
+                  <dt className="text-xs text-slate-500">Regional TSEL</dt>
                   <dd className="mt-0.5 text-slate-900">{selection.item.regional}</dd>
                 </div>
                 <div>
-                  <dt className="text-xs text-slate-500">Incident Type</dt>
+                  <dt className="text-xs text-slate-500">Jenis Gangguan</dt>
                   <dd className="mt-0.5 font-mono text-xs text-slate-900">
                     {selection.item.incidentType}
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-xs text-slate-500">RFO Category</dt>
+                  <dt className="text-xs text-slate-500">Klasifikasi Penyebab (RFO)</dt>
                   <dd className="mt-0.5 text-slate-900">{selection.item.rfoCategory}</dd>
                 </div>
                 <div>
@@ -165,7 +164,7 @@ export function DetailDrawer({
                   </dd>
                 </div>
                 <div className="col-span-2">
-                  <dt className="text-xs text-slate-500">RFO Detail</dt>
+                  <dt className="text-xs text-slate-500">RFO / Update Terakhir</dt>
                   <dd className="mt-1 text-sm leading-relaxed text-slate-800">
                     {selection.item.rfoDetail || '—'}
                   </dd>
@@ -174,11 +173,10 @@ export function DetailDrawer({
             </section>
           )}
 
-          {/* Duplicate Ticket Group History */}
           {selection.kind === 'incident' && ticketHistory.length > 1 && (
             <section className="space-y-3 border-t border-slate-200 pt-5">
               <h3 className="text-xs font-semibold text-slate-900">
-                Ticket Group History ({ticketHistory.length} rows for {selection.item.ticketNumber})
+                Riwayat Grup Tiket ({ticketHistory.length} entri untuk {selection.item.ticketNumber})
               </h3>
               <div className="divide-y divide-slate-100 rounded-md border border-slate-200">
                 {ticketHistory.map((row) => {
@@ -194,7 +192,7 @@ export function DetailDrawer({
                     >
                       <div className="min-w-0 space-y-0.5">
                         <div className="font-mono text-slate-900">
-                          Log #{row.id} · {row.isDuplicateLog ? 'Duplicate' : 'Primary'} ·{' '}
+                          Log #{row.id} · {row.isDuplicateLog ? 'Duplikat' : 'Utama'} ·{' '}
                           <span
                             className={
                               row.status === 'OPEN' ? 'text-red-700 font-semibold' : 'text-emerald-700 font-semibold'
@@ -206,7 +204,7 @@ export function DetailDrawer({
                         <p className="text-slate-600">{row.rfoCategory} — {row.rfoDetail}</p>
                       </div>
                       {isCurrent && (
-                        <span className="shrink-0 text-[11px] font-medium text-blue-700">Viewing</span>
+                        <span className="shrink-0 text-[11px] font-medium text-blue-700">Aktif</span>
                       )}
                     </button>
                   );
@@ -215,19 +213,23 @@ export function DetailDrawer({
             </section>
           )}
 
-          {/* Billing Cross-Reference Match */}
           <section className="space-y-3 border-t border-slate-200 pt-5">
             <div className="flex items-center justify-between">
-              <h3 className="text-xs font-semibold text-slate-900">CNOP Billing Inventory Match</h3>
+              <h3 className="text-xs font-semibold text-slate-900">Kecocokan Master Site CNOP</h3>
               {billingMatches.length > 0 ? (
                 <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700">
                   <CheckCircle2 className="h-3.5 w-3.5" />
-                  Matched ({billingMatches.length})
+                  Terdaftar ({billingMatches.length})
+                </span>
+              ) : siteId && DATASET.siteSummaries.find((s) => s.siteId === siteId)?.isRegionFallbackMapped ? (
+                <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700">
+                  <CheckCircle2 className="h-3.5 w-3.5" />
+                  Region: {DATASET.siteSummaries.find((s) => s.siteId === siteId)?.resolvedCnopRegion}
                 </span>
               ) : (
                 <span className="inline-flex items-center gap-1 text-xs font-medium text-red-700">
                   <AlertTriangle className="h-3.5 w-3.5" />
-                  {siteId ? 'Unmatched' : 'Blank Site ID'}
+                  {siteId ? 'Belum Tercatat' : 'Site ID Kosong'}
                 </span>
               )}
             </div>
@@ -235,7 +237,7 @@ export function DetailDrawer({
             {selection.kind === 'billing' && billingMatches.length === 0 ? (
               <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
                 <div>
-                  <dt className="text-xs text-slate-500">Inventory Row</dt>
+                  <dt className="text-xs text-slate-500">Baris Master</dt>
                   <dd className="mt-0.5 font-mono text-slate-900">#{selection.item.no}</dd>
                 </div>
                 <div>
@@ -243,19 +245,19 @@ export function DetailDrawer({
                   <dd className="mt-0.5 text-slate-900">{selection.item.provider}</dd>
                 </div>
                 <div>
-                  <dt className="text-xs text-slate-500">Region</dt>
+                  <dt className="text-xs text-slate-500">Region CNOP</dt>
                   <dd className="mt-0.5 text-slate-900">{selection.item.region}</dd>
                 </div>
                 <div>
-                  <dt className="text-xs text-slate-500">Far Site Hub</dt>
+                  <dt className="text-xs text-slate-500">Far End Hub</dt>
                   <dd className="mt-0.5 text-slate-900">{selection.item.farSiteHub}</dd>
                 </div>
                 <div className="col-span-2">
-                  <dt className="text-xs text-slate-500">Site Name</dt>
+                  <dt className="text-xs text-slate-500">Nama Site</dt>
                   <dd className="mt-0.5 text-slate-900">{selection.item.siteName}</dd>
                 </div>
                 <div className="col-span-2 rounded-md border border-amber-200 bg-amber-50/60 p-3 text-xs text-amber-900">
-                  Site ID is blank in the CNOP billing file, so automated ticket cross-referencing cannot link incidents to this row.
+                  Site ID kosong pada file Master CNOP sehingga tidak dapat dihubungkan otomatis dengan log tiket.
                 </div>
               </dl>
             ) : billingMatches.length > 0 ? (
@@ -266,15 +268,15 @@ export function DetailDrawer({
                     className="grid grid-cols-2 gap-x-4 gap-y-2.5 rounded-md border border-slate-200 bg-slate-50/50 p-3.5 text-xs"
                   >
                     <div>
-                      <dt className="text-slate-500">Inventory Row</dt>
+                      <dt className="text-slate-500">Baris Master</dt>
                       <dd className="mt-0.5 font-mono text-slate-900">#{b.no}</dd>
                     </div>
                     <div>
-                      <dt className="text-slate-500">CNOP Category</dt>
+                      <dt className="text-slate-500">Kategori CNOP</dt>
                       <dd className="mt-0.5 text-slate-900">{b.cnopCategory}</dd>
                     </div>
                     <div>
-                      <dt className="text-slate-500">Billing Site Name</dt>
+                      <dt className="text-slate-500">Nama Site Master</dt>
                       <dd className="mt-0.5 font-medium text-slate-900">{b.siteName}</dd>
                     </div>
                     <div>
@@ -282,16 +284,16 @@ export function DetailDrawer({
                       <dd className="mt-0.5 text-slate-900">{b.provider}</dd>
                     </div>
                     <div>
-                      <dt className="text-slate-500">Region</dt>
+                      <dt className="text-slate-500">Region CNOP</dt>
                       <dd className="mt-0.5 text-slate-900">
                         {b.region}
                         {b.hasRegionWhitespace && (
-                          <span className="ml-1 text-amber-700">(trimmed space)</span>
+                          <span className="ml-1 text-amber-700">(spasi dirapikan)</span>
                         )}
                       </dd>
                     </div>
                     <div>
-                      <dt className="text-slate-500">Far Site Hub</dt>
+                      <dt className="text-slate-500">Far End Hub</dt>
                       <dd className="mt-0.5 text-slate-900">
                         {b.farSiteHub}
                         {b.farSiteId ? ` (${b.farSiteId})` : ''}
@@ -300,19 +302,22 @@ export function DetailDrawer({
                   </dl>
                 ))}
               </div>
+            ) : siteId && DATASET.siteSummaries.find((s) => s.siteId === siteId)?.isRegionFallbackMapped ? (
+              <p className="rounded-md border border-emerald-200 bg-emerald-50/60 p-3.5 text-xs leading-relaxed text-emerald-900">
+                Site ID <span className="font-mono font-semibold">{siteId}</span> ({DATASET.siteSummaries.find((s) => s.siteId === siteId)?.ticketRegionals.join(', ')}) telah dipetakan ke Region CNOP <span className="font-semibold">{DATASET.siteSummaries.find((s) => s.siteId === siteId)?.resolvedCnopRegion}</span>. Baris detail provider/hub belum ada pada file Master Data CNOP ({DATASET.reconciliationSummary.totalBillingRows} baris).
+              </p>
             ) : (
               <p className="rounded-md border border-red-200 bg-red-50/60 p-3.5 text-xs leading-relaxed text-red-900">
-                No record with Site ID <span className="font-mono font-semibold">{siteId}</span> exists in the CNOP satellite billing sheet. Maritime vessels (<span className="font-mono">MYA*</span>) and <span className="font-mono">MYK010</span> require separate inventory reconciliation.
+                Tidak ada data dengan Site ID <span className="font-mono font-semibold">{siteId}</span> pada Master Data CNOP. Site ini perlu rekonsiliasi inventaris terpisah.
               </p>
             )}
           </section>
 
-          {/* All Site Incidents History */}
           {siteId && siteIncidents.length > 0 && (
             <section className="space-y-3 border-t border-slate-200 pt-5">
               <div className="flex items-center justify-between">
                 <h3 className="text-xs font-semibold text-slate-900">
-                  All Logs for {siteId} ({siteIncidents.length})
+                  Semua Log Tiket untuk {siteId} ({siteIncidents.length})
                 </h3>
                 <button
                   type="button"
@@ -322,7 +327,7 @@ export function DetailDrawer({
                   }}
                   className="inline-flex items-center gap-1 text-xs font-medium text-blue-700 hover:text-blue-900"
                 >
-                  Filter in Incidents
+                  Filter di Daftar Tiket
                   <ArrowRight className="h-3 w-3" />
                 </button>
               </div>

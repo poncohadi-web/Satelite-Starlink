@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import {
-  AlertTriangle,
   Database,
   Download,
   FileSpreadsheet,
@@ -12,7 +11,6 @@ import { DATASET, exportIncidentsCsv } from './data/analytics';
 import { OverviewView } from './components/OverviewView';
 import { IncidentsView } from './components/IncidentsView';
 import { InventoryView } from './components/InventoryView';
-import { ReconciliationView } from './components/ReconciliationView';
 import { DetailDrawer, type DrawerSelection } from './components/DetailDrawer';
 import type { IncidentFilterState, NavSection } from './types';
 
@@ -22,6 +20,7 @@ const DEFAULT_FILTERS: IncidentFilterState = {
   rfoCategory: 'ALL',
   incidentType: 'ALL',
   regional: 'ALL',
+  cnopRegion: 'ALL',
   matchStatus: 'ALL',
   duplicateMode: 'ALL',
   siteId: '',
@@ -33,32 +32,25 @@ const NAV_ITEMS: Array<{
   count?: number;
   icon: typeof LayoutDashboard;
 }> = [
-  { id: 'overview', label: 'Overview', icon: LayoutDashboard },
+  { id: 'overview', label: 'Ringkasan', icon: LayoutDashboard },
   {
     id: 'incidents',
-    label: 'Incidents',
+    label: 'Daftar Tiket',
     count: DATASET.enrichedIncidents.length,
     icon: FileSpreadsheet,
   },
   {
     id: 'inventory',
-    label: 'Site Inventory',
+    label: 'Master Site',
     count: DATASET.enrichedBillingSites.length,
     icon: Database,
-  },
-  {
-    id: 'reconciliation',
-    label: 'Reconciliation',
-    count: DATASET.unmatchedSites.length + DATASET.conflictingTickets.length,
-    icon: AlertTriangle,
   },
 ];
 
 const SECTION_TITLES: Record<NavSection, string> = {
-  overview: 'Overview',
-  incidents: 'Incidents',
-  inventory: 'Site Inventory',
-  reconciliation: 'Reconciliation',
+  overview: 'Ringkasan Layanan',
+  incidents: 'Daftar Tiket Gangguan',
+  inventory: 'Master Data Site',
 };
 
 export default function App() {
@@ -107,11 +99,11 @@ export default function App() {
             onClick={() => handleSelectNav('overview')}
             className="font-display text-base font-bold tracking-tight text-white whitespace-nowrap"
           >
-            CNOP Recon
+            Telkomsat Starlink
           </button>
         </div>
 
-        <nav className="flex-1 px-3 py-5 space-y-1" aria-label="Main navigation">
+        <nav className="flex-1 px-3 py-5 space-y-1" aria-label="Navigasi utama">
           {NAV_ITEMS.map((item) => {
             const Icon = item.icon;
             const isActive = activeSection === item.id;
@@ -145,9 +137,15 @@ export default function App() {
         </nav>
 
         <div className="border-t border-slate-700/60 px-5 py-4 text-xs text-slate-400 space-y-1 tabular-nums">
-          <div className="font-medium text-slate-200">Dataset Snapshot</div>
-          <div>60 incident logs · 55 unique</div>
-          <div>158 CNOP sites · 35 ticket sites</div>
+          <div className="font-medium text-slate-200">Ringkasan Data</div>
+          <div>
+            {DATASET.reconciliationSummary.totalLogs} log tiket ·{' '}
+            {DATASET.reconciliationSummary.uniqueTickets} unik
+          </div>
+          <div>
+            {DATASET.reconciliationSummary.totalBillingRows} Master Site ·{' '}
+            {DATASET.reconciliationSummary.totalTicketSiteCount} terdampak
+          </div>
         </div>
       </aside>
 
@@ -163,13 +161,13 @@ export default function App() {
           >
             <div className="flex h-16 items-center justify-between px-5 border-b border-slate-700/60">
               <span className="font-display text-base font-bold tracking-tight text-white">
-                CNOP Recon
+                Telkomsat Starlink
               </span>
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen(false)}
                 className="flex h-9 w-9 items-center justify-center rounded-md text-slate-300 hover:bg-white/10 hover:text-white"
-                aria-label="Close navigation menu"
+                aria-label="Tutup menu navigasi"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -219,12 +217,12 @@ export default function App() {
               type="button"
               onClick={() => setMobileMenuOpen(true)}
               className="flex h-9 w-9 items-center justify-center rounded-md border border-slate-200 text-slate-700 hover:bg-slate-50 lg:hidden"
-              aria-label="Open navigation menu"
+              aria-label="Buka menu navigasi"
             >
               <Menu className="h-4 w-4" />
             </button>
             <div className="flex items-center gap-2 text-sm truncate whitespace-nowrap">
-              <span className="text-slate-400 hidden sm:inline">Satellite Operations</span>
+              <span className="text-slate-500 hidden sm:inline">Monitoring &amp; Master Site</span>
               <span className="text-slate-300 hidden sm:inline" aria-hidden="true">
                 /
               </span>
@@ -246,8 +244,8 @@ export default function App() {
               className="inline-flex items-center gap-2 whitespace-nowrap shrink-0 rounded-md border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-800 transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-blue-600 sm:px-3.5"
             >
               <Download className="h-3.5 w-3.5 text-slate-500" />
-              <span className="hidden sm:inline">Export Cross-Ref CSV</span>
-              <span className="sm:hidden">Export</span>
+              <span className="hidden sm:inline">Unduh CSV Lengkap</span>
+              <span className="sm:hidden">CSV</span>
             </button>
             <div className="h-8 w-px bg-slate-200 shrink-0" aria-hidden="true" />
             <img
@@ -263,11 +261,13 @@ export default function App() {
         <main className="flex-1 px-4 py-6 sm:px-6 lg:px-8 max-w-[1440px] w-full mx-auto">
           {activeSection === 'overview' && (
             <OverviewView
+              filters={incidentFilters}
               deduplicatedOnly={deduplicatedOnly}
+              onUpdateFilters={handleUpdateFilters}
+              onResetFilters={() => setIncidentFilters(DEFAULT_FILTERS)}
               onToggleDeduplicated={setDeduplicatedOnly}
               onNavigateIncidents={handleNavigateIncidents}
               onInspectSite={(siteId) => setDrawerSelection({ kind: 'site', siteId })}
-              onNavigateReconciliation={() => handleSelectNav('reconciliation')}
             />
           )}
 
@@ -285,19 +285,11 @@ export default function App() {
               onSelectBilling={(item) => setDrawerSelection({ kind: 'billing', item })}
             />
           )}
-
-          {activeSection === 'reconciliation' && (
-            <ReconciliationView
-              onInspectSite={(siteId) => setDrawerSelection({ kind: 'site', siteId })}
-              onInspectIncident={(item) => setDrawerSelection({ kind: 'incident', item })}
-              onInspectBilling={(item) => setDrawerSelection({ kind: 'billing', item })}
-            />
-          )}
         </main>
 
         <footer className="border-t border-slate-200/80 bg-white/75 backdrop-blur-md">
           <div className="mx-auto flex max-w-[1440px] items-center justify-between px-4 py-3.5 text-xs text-slate-600 sm:px-6 lg:px-8">
-            <span>CNOP Recon · Satellite Operations</span>
+            <span>Telkomsat Starlink · Monitoring &amp; Master Site</span>
             <span>
               Dibuat oleh <strong className="font-semibold text-slate-900">Ponco Hadi M.</strong>
             </span>

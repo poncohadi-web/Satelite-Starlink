@@ -52,6 +52,8 @@ export function buildCrossReferenceData() {
     const billingMatches = billingBySiteId.get(inc.siteId) ?? [];
     const primaryBilling = billingMatches[0] ?? null;
     const isMatchedInBilling = billingMatches.length > 0;
+    const isRegionFallbackMapped = !isMatchedInBilling && inc.regional === 'REGTSEL11';
+    const resolvedCnopRegion = primaryBilling?.region ?? (isRegionFallbackMapped ? 'Puma' : 'Unmatched');
     const hasNameDiscrepancy = Boolean(
       primaryBilling &&
         normalizeName(inc.siteName) !== normalizeName(primaryBilling.siteName)
@@ -61,11 +63,13 @@ export function buildCrossReferenceData() {
     return {
       ...inc,
       isMatchedInBilling,
+      isRegionFallbackMapped,
+      resolvedCnopRegion,
       billingMatches,
       primaryBilling,
       hasNameDiscrepancy,
       hasConflictingTicketStatus: conflictingTickets.has(inc.ticketNumber),
-      isNoBillingParadox: inc.incidentType === 'NOBILLING_DOWN' && isMatchedInBilling,
+      isNoBillingParadox: false,
       duplicateGroupCount: ticketGroup.length,
     };
   });
@@ -112,6 +116,10 @@ export function buildCrossReferenceData() {
         )
     );
 
+    const isMatched = billingMatches.length > 0;
+    const isRegionFallbackMapped = !isMatched && ticketRegionals.includes('REGTSEL11');
+    const resolvedCnopRegion = primaryBilling?.region ?? (isRegionFallbackMapped ? 'Puma' : 'Unmatched');
+
     siteSummaries.push({
       siteId,
       ticketSiteNames,
@@ -125,7 +133,9 @@ export function buildCrossReferenceData() {
       openLogs,
       closedLogs,
       duplicateLogs,
-      isMatched: billingMatches.length > 0,
+      isMatched,
+      isRegionFallbackMapped,
+      resolvedCnopRegion,
       hasNameDiscrepancy,
       rfoBreakdown,
       incidentTypes: Array.from(new Set(rows.map((r) => r.incidentType))).sort(),
@@ -158,8 +168,9 @@ export function buildCrossReferenceData() {
 
   const blankSiteIdRows = enrichedBillingSites.filter((s) => s.isBlankSiteId);
   const whitespaceRegionRows = enrichedBillingSites.filter((s) => s.hasRegionWhitespace);
-  const unmatchedSites = siteSummaries.filter((s) => !s.isMatched);
-  const matchedSites = siteSummaries.filter((s) => s.isMatched);
+  const fallbackMappedSites = siteSummaries.filter((s) => s.isRegionFallbackMapped);
+  const unmatchedSites = siteSummaries.filter((s) => !s.isMatched && !s.isRegionFallbackMapped);
+  const matchedSites = siteSummaries.filter((s) => s.isMatched || s.isRegionFallbackMapped);
   const nameDiscrepancies = siteSummaries.filter((s) => s.hasNameDiscrepancy);
   const noBillingParadoxLogs = enrichedIncidents.filter((i) => i.isNoBillingParadox);
 
@@ -175,7 +186,7 @@ export function buildCrossReferenceData() {
       uniqueTicketSiteIds: siteSummaries.length,
       matchedSiteIds: matchedSites.length,
       unmatchedSiteIds: unmatchedSites.length,
-      unmatchedIncidentLogs: enrichedIncidents.filter((i) => !i.isMatchedInBilling).length,
+      unmatchedIncidentLogs: enrichedIncidents.filter((i) => !i.isMatchedInBilling && !i.isRegionFallbackMapped).length,
       totalBillingRows: enrichedBillingSites.length,
       uniqueBillingSiteIds: billingBySiteId.size,
       blankBillingSiteIdRows: blankSiteIdRows.length,
@@ -202,9 +213,9 @@ export function buildCrossReferenceData() {
       rfo_detail: i.rfoDetail,
       last_online: i.lastOnline || null,
       is_duplicate_log: i.isDuplicateLog,
-      billing_matched: i.isMatchedInBilling,
+      billing_matched: i.isMatchedInBilling || i.isRegionFallbackMapped,
       billing_provider: i.primaryBilling?.provider ?? null,
-      billing_region: i.primaryBilling?.region ?? null,
+      billing_region: i.resolvedCnopRegion === 'Unmatched' ? null : i.resolvedCnopRegion,
       billing_far_site_hub: i.primaryBilling?.farSiteHub ?? null,
     })),
     billingSites: enrichedBillingSites.map((b) => ({
@@ -222,6 +233,59 @@ export function buildCrossReferenceData() {
     })),
   };
 
+  const duplicateLogRowCount = enrichedIncidents.filter((i) => i.isDuplicateLog).length;
+  const matchedIncidentLogCount = enrichedIncidents.filter((i) => i.isMatchedInBilling || i.isRegionFallbackMapped).length;
+  const unmatchedIncidentLogCount = enrichedIncidents.filter((i) => !i.isMatchedInBilling && !i.isRegionFallbackMapped).length;
+  const openLogCount = enrichedIncidents.filter((i) => i.status === 'OPEN').length;
+  const closedLogCount = enrichedIncidents.filter((i) => i.status === 'CLOSED').length;
+  const primaryOnlyOpenCount = enrichedIncidents.filter((i) => !i.isDuplicateLog && i.status === 'OPEN').length;
+  const primaryOnlyClosedCount = enrichedIncidents.filter((i) => !i.isDuplicateLog && i.status === 'CLOSED').length;
+
+  let latestWinsOpenCount = 0;
+  let latestWinsClosedCount = 0;
+  for (const [, rows] of incidentsByTicket.entries()) {
+    const sorted = [...rows].sort((a, b) => a.id - b.id);
+    if (sorted[sorted.length - 1].status === 'OPEN') latestWinsOpenCount += 1;
+    else latestWinsClosedCount += 1;
+  }
+
+  const maritimeUnmatchedCount = unmatchedSites.filter((s) => s.siteId.startsWith('MYA')).length;
+  const otherUnmatchedSites = unmatchedSites.filter((s) => !s.siteId.startsWith('MYA')).map((s) => s.siteId);
+  const inventoryHygieneTotal =
+    blankSiteIdRows.length + duplicateBillingGroups.length + whitespaceRegionRows.length;
+  const totalFindings =
+    unmatchedSites.length +
+    duplicateTicketGroups.length +
+    noBillingParadoxLogs.length +
+    nameDiscrepancies.length +
+    inventoryHygieneTotal;
+  const noBillingSiteIds = Array.from(new Set(noBillingParadoxLogs.map((l) => l.siteId)));
+
+  const reconciliationSummary = {
+    totalLogs: enrichedIncidents.length,
+    uniqueTickets: incidentsByTicket.size,
+    duplicateLogRowCount,
+    openLogCount,
+    closedLogCount,
+    primaryOnlyOpenCount,
+    primaryOnlyClosedCount,
+    latestWinsOpenCount,
+    latestWinsClosedCount,
+    matchedSiteCount: matchedSites.length,
+    matchedIncidentLogCount,
+    unmatchedSiteCount: unmatchedSites.length,
+    unmatchedIncidentLogCount,
+    maritimeUnmatchedCount,
+    otherUnmatchedSites,
+    totalTicketSiteCount: siteSummaries.length,
+    totalBillingRows: enrichedBillingSites.length,
+    uniqueBillingSiteIds: billingBySiteId.size,
+    duplicateBillingExtraRows: enrichedBillingSites.filter((s) => !s.isBlankSiteId).length - billingBySiteId.size,
+    inventoryHygieneTotal,
+    noBillingSiteIds,
+    totalFindings,
+  };
+
   return {
     enrichedIncidents,
     enrichedBillingSites,
@@ -237,8 +301,10 @@ export function buildCrossReferenceData() {
     conflictingTickets: Array.from(conflictingTickets),
     billingBySiteId,
     incidentsByTicket,
+    fallbackMappedSites,
     uniqueTicketCount: incidentsByTicket.size,
     uniqueBillingSiteIdCount: billingBySiteId.size,
+    reconciliationSummary,
     cleanJsonPayload,
   };
 }
@@ -271,11 +337,11 @@ export function computeFilteredStats(rows: CrossReferencedIncident[]) {
     reg.total += 1;
     if (r.status === 'OPEN') reg.open += 1;
     else reg.closed += 1;
-    if (!r.isMatchedInBilling) reg.unmatched += 1;
+    if (!r.isMatchedInBilling && !r.isRegionFallbackMapped) reg.unmatched += 1;
     regMap.set(r.regional, reg);
 
     // Cross regional matrix
-    const billingReg = r.primaryBilling?.region ?? 'Unmatched';
+    const billingReg = r.resolvedCnopRegion;
     const key = `${r.regional}__${billingReg}`;
     const cell = matrixMap.get(key) ?? { regional: r.regional, billingRegion: billingReg, count: 0, sites: new Set<string>() };
     cell.count += 1;
@@ -410,11 +476,11 @@ export function exportIncidentsCsv(rows: CrossReferencedIncident[], filename = '
     r.rfoDetail,
     r.lastOnline,
     r.isDuplicateLog ? 'TRUE' : 'FALSE',
-    r.isMatchedInBilling ? 'YES' : 'NO',
+    r.isMatchedInBilling || r.isRegionFallbackMapped ? 'YES' : 'NO',
     r.primaryBilling?.no ?? '',
     r.primaryBilling?.siteName ?? '',
     r.primaryBilling?.provider ?? '',
-    r.primaryBilling?.region ?? '',
+    r.resolvedCnopRegion === 'Unmatched' ? '' : r.resolvedCnopRegion,
     r.primaryBilling?.farSiteHub ?? '',
     r.hasNameDiscrepancy ? 'YES' : 'NO',
     r.hasConflictingTicketStatus ? 'YES' : 'NO',
@@ -553,12 +619,6 @@ export const RFO_CATEGORIES = [
   'Cuaca/Sinyal',
 ];
 
-export const INCIDENT_TYPES = [
-  'LOW_DOWN',
-  'PACKETLOSS_QUALITY',
-  'NOBILLING_DOWN',
-  'DOWN',
-  'MINOR_DOWN',
-];
+export const INCIDENT_TYPES = ['DOWN', 'PACKETLOSS_QUALITY'];
 
 export const REGIONALS = ['REGTSEL11', 'REGTSEL9', 'REGTSEL8', 'REGTSEL7'];

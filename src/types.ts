@@ -1,11 +1,6 @@
 export type IncidentStatus = 'OPEN' | 'CLOSED';
 
-export type IncidentType =
-  | 'LOW_DOWN'
-  | 'PACKETLOSS_QUALITY'
-  | 'NOBILLING_DOWN'
-  | 'DOWN'
-  | 'MINOR_DOWN';
+export type IncidentType = 'DOWN' | 'PACKETLOSS_QUALITY';
 
 export type RfoCategory =
   | 'Monitoring/Auto-UP'
@@ -46,6 +41,8 @@ export interface BillingSiteRecord {
 
 export interface CrossReferencedIncident extends IncidentRecord {
   isMatchedInBilling: boolean;
+  isRegionFallbackMapped: boolean;
+  resolvedCnopRegion: string;
   billingMatches: BillingSiteRecord[];
   primaryBilling: BillingSiteRecord | null;
   hasNameDiscrepancy: boolean;
@@ -77,13 +74,15 @@ export interface SiteAuditSummary {
   closedLogs: number;
   duplicateLogs: number;
   isMatched: boolean;
+  isRegionFallbackMapped: boolean;
+  resolvedCnopRegion: string;
   hasNameDiscrepancy: boolean;
   rfoBreakdown: Record<string, number>;
   incidentTypes: string[];
   incidents: IncidentRecord[];
 }
 
-export type NavSection = 'overview' | 'incidents' | 'inventory' | 'reconciliation';
+export type NavSection = 'overview' | 'incidents' | 'inventory';
 
 export interface IncidentFilterState {
   search: string;
@@ -91,6 +90,7 @@ export interface IncidentFilterState {
   rfoCategory: string;
   incidentType: string;
   regional: string;
+  cnopRegion: string;
   matchStatus: 'ALL' | 'MATCHED' | 'UNMATCHED';
   duplicateMode: 'ALL' | 'PRIMARY' | 'DUPLICATES';
   siteId: string;

@@ -96,10 +96,11 @@ export function InventoryView({ onSelectBilling }: InventoryViewProps) {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="font-display text-2xl font-semibold tracking-tight text-slate-900">
-            CNOP Site Inventory
+            Master Data Site CNOP
           </h1>
-          <p className="mt-1 text-sm text-slate-600 tabular-nums">
-            Showing {filteredRows.length} of {DATASET.enrichedBillingSites.length} billing rows · {DATASET.uniqueBillingSiteIdCount} unique Site IDs · {DATASET.matchedSites.length} sites with incident logs
+          <p className="mt-1 text-sm text-slate-700 tabular-nums">
+            Menampilkan {filteredRows.length} dari {DATASET.enrichedBillingSites.length} Master Site ·{' '}
+            {DATASET.uniqueBillingSiteIdCount} Site ID unik · {DATASET.matchedSites.length} site memiliki riwayat tiket
           </p>
         </div>
 
@@ -111,16 +112,16 @@ export function InventoryView({ onSelectBilling }: InventoryViewProps) {
               className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-md border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
             >
               <RotateCcw className="h-3.5 w-3.5" />
-              Reset Filters
+              Reset Filter
             </button>
           )}
           <button
             type="button"
-            onClick={() => exportInventoryCsv(filteredRows)}
-            className="inline-flex items-center gap-2 whitespace-nowrap rounded-md bg-slate-900 px-3.5 py-2 text-xs font-medium text-white hover:bg-slate-800 focus-visible:outline-2 focus-visible:outline-blue-600"
+            onClick={() => exportInventoryCsv(filteredRows, 'master_site_cnop_terfilter.csv')}
+            className="inline-flex items-center gap-2 whitespace-nowrap rounded-md bg-emerald-700 px-3.5 py-2 text-xs font-medium text-white hover:bg-emerald-800 focus-visible:outline-2 focus-visible:outline-emerald-600"
           >
             <Download className="h-3.5 w-3.5" />
-            Export CSV ({filteredRows.length})
+            Unduh CSV ({filteredRows.length})
           </button>
         </div>
       </div>
@@ -134,22 +135,22 @@ export function InventoryView({ onSelectBilling }: InventoryViewProps) {
               type="search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search site ID, site name, far site hub, or provider..."
-              className="w-full rounded-md border border-slate-200 bg-slate-50/60 py-2 pl-9 pr-3 text-xs text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:bg-white focus:outline-none"
+              placeholder="Cari Site ID, nama site, far end hub, atau provider..."
+              className="w-full rounded-md border border-slate-300 bg-white py-2 pl-9 pr-3 text-xs text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:outline-none"
             />
           </div>
 
           <div
             className="inline-flex items-center rounded-md border border-slate-200 bg-slate-100/80 p-0.5 self-start"
             role="group"
-            aria-label="Site activity filter"
+            aria-label="Filter aktivitas site"
           >
             {(
               [
-                ['ALL', 'All Sites'],
-                ['INCIDENTS', 'With Incidents'],
-                ['CLEAN', 'Zero Incidents'],
-                ['HYGIENE', 'Data Issues'],
+                ['ALL', 'Semua Site'],
+                ['INCIDENTS', 'Ada Tiket'],
+                ['CLEAN', 'Tanpa Tiket'],
+                ['HYGIENE', 'Anomali Data'],
               ] as const
             ).map(([val, label]) => (
               <button
@@ -172,10 +173,10 @@ export function InventoryView({ onSelectBilling }: InventoryViewProps) {
           <select
             value={provider}
             onChange={(e) => setProvider(e.target.value)}
-            aria-label="Filter by Provider"
+            aria-label="Filter Provider"
             className="rounded-md border border-slate-200 bg-white px-2.5 py-2 text-xs text-slate-800 focus:border-blue-600 focus:outline-none"
           >
-            <option value="ALL">All Providers</option>
+            <option value="ALL">Semua Provider</option>
             {inventoryStats.providers.map((p) => (
               <option key={p.provider} value={p.provider}>
                 {p.provider} ({p.sites})
@@ -186,10 +187,10 @@ export function InventoryView({ onSelectBilling }: InventoryViewProps) {
           <select
             value={region}
             onChange={(e) => setRegion(e.target.value)}
-            aria-label="Filter by Region"
+            aria-label="Filter Region CNOP"
             className="rounded-md border border-slate-200 bg-white px-2.5 py-2 text-xs text-slate-800 focus:border-blue-600 focus:outline-none"
           >
-            <option value="ALL">All Regions</option>
+            <option value="ALL">Semua Region CNOP</option>
             {inventoryStats.regions.map((r) => (
               <option key={r.region} value={r.region}>
                 {r.region} ({r.sites})
@@ -200,10 +201,10 @@ export function InventoryView({ onSelectBilling }: InventoryViewProps) {
           <select
             value={hub}
             onChange={(e) => setHub(e.target.value)}
-            aria-label="Filter by Far Site Hub"
+            aria-label="Filter Far End Hub"
             className="rounded-md border border-slate-200 bg-white px-2.5 py-2 text-xs text-slate-800 focus:border-blue-600 focus:outline-none"
           >
-            <option value="ALL">All Far Site Hubs</option>
+            <option value="ALL">Semua Far End Hub</option>
             {inventoryStats.hubs.map((h) => (
               <option key={h.hub} value={h.hub}>
                 {h.hub} ({h.sites})
@@ -218,7 +219,7 @@ export function InventoryView({ onSelectBilling }: InventoryViewProps) {
               onChange={(e) => setIncludeSummaryRow(e.target.checked)}
               className="h-3.5 w-3.5 rounded border-slate-300 text-blue-600 focus:ring-blue-600"
             />
-            Show row #0 (&ldquo;All&rdquo; summary)
+            Tampilkan baris #0 (&ldquo;All&rdquo;)
           </label>
         </div>
       </div>
@@ -242,26 +243,6 @@ export function InventoryView({ onSelectBilling }: InventoryViewProps) {
                 <th className="px-3 py-2.5">
                   <button
                     type="button"
-                    onClick={() => toggleSort('siteId')}
-                    className="inline-flex items-center gap-1 hover:text-slate-900"
-                  >
-                    Site ID
-                    <ArrowUpDown className="h-3 w-3" />
-                  </button>
-                </th>
-                <th className="px-3 py-2.5">
-                  <button
-                    type="button"
-                    onClick={() => toggleSort('siteName')}
-                    className="inline-flex items-center gap-1 hover:text-slate-900"
-                  >
-                    Site Name
-                    <ArrowUpDown className="h-3 w-3" />
-                  </button>
-                </th>
-                <th className="px-3 py-2.5">
-                  <button
-                    type="button"
                     onClick={() => toggleSort('provider')}
                     className="inline-flex items-center gap-1 hover:text-slate-900"
                   >
@@ -275,7 +256,27 @@ export function InventoryView({ onSelectBilling }: InventoryViewProps) {
                     onClick={() => toggleSort('region')}
                     className="inline-flex items-center gap-1 hover:text-slate-900"
                   >
-                    Region
+                    Region CNOP
+                    <ArrowUpDown className="h-3 w-3" />
+                  </button>
+                </th>
+                <th className="px-3 py-2.5">
+                  <button
+                    type="button"
+                    onClick={() => toggleSort('siteId')}
+                    className="inline-flex items-center gap-1 hover:text-slate-900"
+                  >
+                    Site ID
+                    <ArrowUpDown className="h-3 w-3" />
+                  </button>
+                </th>
+                <th className="px-3 py-2.5">
+                  <button
+                    type="button"
+                    onClick={() => toggleSort('siteName')}
+                    className="inline-flex items-center gap-1 hover:text-slate-900"
+                  >
+                    Nama Site
                     <ArrowUpDown className="h-3 w-3" />
                   </button>
                 </th>
@@ -285,7 +286,7 @@ export function InventoryView({ onSelectBilling }: InventoryViewProps) {
                     onClick={() => toggleSort('farSiteHub')}
                     className="inline-flex items-center gap-1 hover:text-slate-900"
                   >
-                    Far Site Hub
+                    Far End Hub
                     <ArrowUpDown className="h-3 w-3" />
                   </button>
                 </th>
@@ -295,46 +296,48 @@ export function InventoryView({ onSelectBilling }: InventoryViewProps) {
                     onClick={() => toggleSort('incidentCount')}
                     className="inline-flex items-center gap-1 hover:text-slate-900"
                   >
-                    Incidents
+                    Riwayat Tiket
                     <ArrowUpDown className="h-3 w-3" />
                   </button>
                 </th>
-                <th className="px-4 py-2.5">Notes</th>
+                <th className="px-4 py-2.5">Kondisi Saat Ini</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {includeSummaryRow && (
                 <tr className="bg-slate-50/90 text-slate-500">
                   <td className="px-4 py-2.5 font-mono tabular-nums">{BILLING_SUMMARY_ROW.no}</td>
-                  <td className="px-3 py-2.5 font-mono">{BILLING_SUMMARY_ROW.siteId}</td>
-                  <td className="px-3 py-2.5">{BILLING_SUMMARY_ROW.siteName}</td>
                   <td className="px-3 py-2.5">{BILLING_SUMMARY_ROW.provider}</td>
                   <td className="px-3 py-2.5">{BILLING_SUMMARY_ROW.region}</td>
+                  <td className="px-3 py-2.5 font-mono">{BILLING_SUMMARY_ROW.siteId}</td>
+                  <td className="px-3 py-2.5">{BILLING_SUMMARY_ROW.siteName}</td>
                   <td className="px-3 py-2.5">{BILLING_SUMMARY_ROW.farSiteHub}</td>
                   <td className="px-4 py-2.5 text-right font-mono">—</td>
-                  <td className="px-4 py-2.5 text-[11px]">Excluded aggregate row</td>
+                  <td className="px-4 py-2.5 text-[11px]">Baris ringkasan dikecualikan</td>
                 </tr>
               )}
               {filteredRows.length === 0 ? (
                 <tr>
                   <td colSpan={8} className="px-6 py-12 text-center">
-                    <p className="text-sm font-medium text-slate-900">No inventory sites match your filters</p>
+                    <p className="text-sm font-medium text-slate-900">
+                      Tidak ada Master Site yang cocok dengan filter
+                    </p>
                     <button
                       type="button"
                       onClick={resetFilters}
                       className="mt-3 inline-flex items-center gap-1.5 rounded-md bg-slate-900 px-3.5 py-2 text-xs font-medium text-white hover:bg-slate-800"
                     >
                       <RotateCcw className="h-3.5 w-3.5" />
-                      Reset Filters
+                      Reset Filter
                     </button>
                   </td>
                 </tr>
               ) : (
                 filteredRows.map((row) => {
                   const notes: string[] = [];
-                  if (row.isBlankSiteId) notes.push('Blank Site ID');
-                  if (row.isDuplicateSiteId) notes.push('Duplicate ID');
-                  if (row.hasRegionWhitespace) notes.push('Trimmed space');
+                  if (row.isBlankSiteId) notes.push('Site ID kosong');
+                  if (row.isDuplicateSiteId) notes.push('Site ID duplikat');
+                  if (row.hasRegionWhitespace) notes.push('Spasi dirapikan');
 
                   return (
                     <tr
@@ -347,17 +350,17 @@ export function InventoryView({ onSelectBilling }: InventoryViewProps) {
                       <td className="px-4 py-2.5 font-mono tabular-nums text-slate-500">
                         {row.no}
                       </td>
-                      <td className="px-3 py-2.5 font-mono font-medium whitespace-nowrap text-slate-900">
-                        {row.siteId || <span className="text-amber-700">—</span>}
-                      </td>
-                      <td className="px-3 py-2.5 text-slate-800 whitespace-nowrap">
-                        {row.siteName}
-                      </td>
                       <td className="px-3 py-2.5 whitespace-nowrap text-slate-700">
                         {row.provider}
                       </td>
                       <td className="px-3 py-2.5 whitespace-nowrap text-slate-700">
                         {row.region}
+                      </td>
+                      <td className="px-3 py-2.5 font-mono font-medium whitespace-nowrap text-slate-900">
+                        {row.siteId || <span className="text-amber-700">—</span>}
+                      </td>
+                      <td className="px-3 py-2.5 text-slate-800 whitespace-nowrap">
+                        {row.siteName}
                       </td>
                       <td className="px-3 py-2.5 whitespace-nowrap text-slate-600">
                         {row.farSiteHub}
@@ -372,21 +375,22 @@ export function InventoryView({ onSelectBilling }: InventoryViewProps) {
                           row.incidentCount > 0 ? 'font-semibold text-blue-700' : 'text-slate-400'
                         }`}
                       >
-                        {row.incidentCount > 0 ? (
-                          <>
-                            {row.incidentCount}
-                            {row.openIncidentCount > 0 && (
-                              <span className="ml-1 text-[11px] text-red-700">
-                                ({row.openIncidentCount} open)
-                              </span>
-                            )}
-                          </>
-                        ) : (
-                          '0'
-                        )}
+                        {row.incidentCount > 0 ? `${row.incidentCount} log` : '0'}
                       </td>
-                      <td className="px-4 py-2.5 text-[11px] whitespace-nowrap text-amber-800">
-                        {notes.length > 0 ? notes.join(' · ') : '—'}
+                      <td className="px-4 py-2.5 whitespace-nowrap">
+                        {row.openIncidentCount > 0 ? (
+                          <span className="font-semibold text-red-700">
+                            Gangguan ({row.openIncidentCount} OPEN)
+                          </span>
+                        ) : notes.length > 0 ? (
+                          <span className="text-[11px] text-amber-800">
+                            {notes.join(' · ')}
+                          </span>
+                        ) : row.incidentCount > 0 ? (
+                          <span className="text-emerald-700 font-medium">Pulih / Normal</span>
+                        ) : (
+                          <span className="text-slate-500">Normal</span>
+                        )}
                       </td>
                     </tr>
                   );
