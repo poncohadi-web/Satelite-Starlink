@@ -6,7 +6,9 @@ import {
   FileSpreadsheet,
   LayoutDashboard,
   Menu,
+  Moon,
   RotateCcw,
+  Sun,
   Upload,
   X,
 } from 'lucide-react';
@@ -35,6 +37,7 @@ const STORAGE_KEY = 'starlink_ticket_closures_v1';
 const CUSTOM_INCIDENTS_KEY = 'starlink_custom_incidents_v1';
 const CUSTOM_BILLING_KEY = 'starlink_custom_billing_v1';
 const UPLOAD_META_KEY = 'starlink_upload_meta_v1';
+const THEME_STORAGE_KEY = 'starlink_theme_v1';
 
 function loadJsonStorage<T>(key: string, fallback: T): T {
   try {
@@ -100,6 +103,22 @@ export default function App() {
     loadJsonStorage<UploadMeta>(UPLOAD_META_KEY, {})
   );
   const [closeToast, setCloseToast] = useState<CloseToast | null>(null);
+  const [isDark, setIsDark] = useState<boolean>(() => {
+    try {
+      return window.localStorage.getItem(THEME_STORAGE_KEY) === 'dark';
+    } catch {
+      return false;
+    }
+  });
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('dark', isDark);
+    try {
+      window.localStorage.setItem(THEME_STORAGE_KEY, isDark ? 'dark' : 'light');
+    } catch {
+      // ignore storage errors
+    }
+  }, [isDark]);
 
   const dataset = useMemo(
     () => buildCrossReferenceData(ticketOverrides, customIncidents, customBillingSites),
@@ -380,19 +399,41 @@ export default function App() {
   };
 
   return (
-    <div className="relative min-h-screen bg-slate-900 text-slate-900 flex">
+    <div className="relative min-h-screen bg-slate-900 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex">
+      {/* Offscreen SVG filter for crisp white contour outline on transparent logo */}
+      <svg className="pointer-events-none fixed h-0 w-0 overflow-hidden" aria-hidden="true">
+        <defs>
+          <filter
+            id="logo-white-outline"
+            x="-10%"
+            y="-20%"
+            width="120%"
+            height="140%"
+            colorInterpolationFilters="sRGB"
+          >
+            <feMorphology in="SourceAlpha" result="DILATED" operator="dilate" radius="1.4" />
+            <feFlood floodColor="#ffffff" floodOpacity="1" result="WHITE" />
+            <feComposite in="WHITE" in2="DILATED" operator="in" result="OUTLINE" />
+            <feMerge>
+              <feMergeNode in="OUTLINE" />
+              <feMergeNode in="SourceGraphic" />
+            </feMerge>
+          </filter>
+        </defs>
+      </svg>
+
       {/* Full-bleed Starlink satellite background */}
       <div
-        className="pointer-events-none fixed inset-0 z-0 overflow-hidden bg-gradient-to-b from-slate-900 via-sky-950 to-slate-100"
+        className="pointer-events-none fixed inset-0 z-0 overflow-hidden bg-gradient-to-b from-slate-900 via-sky-950 to-slate-100 dark:to-slate-950"
         aria-hidden="true"
       >
         <img
           src="/src/assets/images/starlink_satellite_backdrop_1797829297211.jpg"
           alt=""
-          className="h-full w-full object-cover object-center opacity-90"
+          className="h-full w-full object-cover object-center opacity-90 dark:opacity-55"
           referrerPolicy="no-referrer"
         />
-        <div className="absolute inset-0 bg-gradient-to-b from-slate-50/70 via-slate-50/72 to-slate-50/84" />
+        <div className="absolute inset-0 bg-gradient-to-b from-slate-50/70 via-slate-50/72 to-slate-50/84 dark:from-slate-950/76 dark:via-slate-950/82 dark:to-slate-950/92" />
       </div>
 
       {/* Desktop Sidebar */}
@@ -564,28 +605,42 @@ export default function App() {
       {/* Main Content Shell */}
       <div className="relative z-10 flex flex-1 flex-col lg:pl-60 min-w-0">
         {/* Top Header */}
-        <header className="sticky top-0 z-30 flex h-[76px] items-center justify-between gap-4 border-b border-slate-200/80 bg-white/84 px-4 backdrop-blur-md sm:px-6 lg:px-8">
+        <header className="sticky top-0 z-30 flex h-[76px] items-center justify-between gap-4 border-b border-slate-200/80 dark:border-slate-700/70 bg-white/84 dark:bg-slate-900/80 px-4 backdrop-blur-md sm:px-6 lg:px-8 transition-colors">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
-              className="flex h-9 w-9 items-center justify-center rounded-md border border-slate-200 text-slate-700 hover:bg-slate-50 lg:hidden"
+              className="flex h-9 w-9 items-center justify-center rounded-md border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 lg:hidden"
               aria-label="Buka menu navigasi"
             >
               <Menu className="h-4 w-4" />
             </button>
             <div className="flex items-center gap-2 text-sm truncate whitespace-nowrap">
-              <span className="text-slate-500 hidden sm:inline">Monitoring &amp; Master Site</span>
-              <span className="text-slate-300 hidden sm:inline" aria-hidden="true">
+              <span className="text-slate-500 dark:text-slate-400 hidden sm:inline">Monitoring &amp; Master Site</span>
+              <span className="text-slate-300 dark:text-slate-600 hidden sm:inline" aria-hidden="true">
                 /
               </span>
-              <span className="font-medium text-slate-900">
+              <span className="font-medium text-slate-900 dark:text-slate-100">
                 {SECTION_TITLES[activeSection]}
               </span>
             </div>
           </div>
 
-          <div className="flex items-center gap-3 sm:gap-4 shrink-0">
+          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+            <button
+              type="button"
+              onClick={() => setIsDark((prev) => !prev)}
+              className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 sm:px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 transition-colors hover:bg-slate-50 dark:hover:bg-slate-700 focus-visible:outline-2 focus-visible:outline-blue-600"
+              aria-label={isDark ? 'Aktifkan Mode Terang' : 'Aktifkan Mode Gelap'}
+              title={isDark ? 'Beralih ke Mode Terang' : 'Beralih ke Mode Gelap'}
+            >
+              {isDark ? (
+                <Sun className="h-3.5 w-3.5 text-amber-400" />
+              ) : (
+                <Moon className="h-3.5 w-3.5 text-slate-600" />
+              )}
+              <span className="hidden md:inline">{isDark ? 'Mode Terang' : 'Mode Gelap'}</span>
+            </button>
             <button
               type="button"
               onClick={() =>
@@ -594,19 +649,21 @@ export default function App() {
                   'cnop_incidents_full_crossref.csv'
                 )
               }
-              className="inline-flex items-center gap-2 whitespace-nowrap shrink-0 rounded-md border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-800 transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-blue-600 sm:px-3.5"
+              className="inline-flex items-center gap-2 whitespace-nowrap shrink-0 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-xs font-medium text-slate-800 dark:text-slate-200 transition-colors hover:bg-slate-50 dark:hover:bg-slate-700 focus-visible:outline-2 focus-visible:outline-blue-600 sm:px-3.5"
             >
-              <Download className="h-3.5 w-3.5 text-slate-500" />
+              <Download className="h-3.5 w-3.5 text-slate-500 dark:text-slate-400" />
               <span className="hidden sm:inline">Unduh CSV Lengkap</span>
               <span className="sm:hidden">CSV</span>
             </button>
-            <div className="h-8 w-px bg-slate-200 shrink-0" aria-hidden="true" />
-            <img
-              src="/assets/aistudio/Logo_Infranexia_transparent.png"
-              alt="InfraNexia"
-              className="h-9 sm:h-11 w-auto object-contain shrink-0 mix-blend-multiply"
-              referrerPolicy="no-referrer"
-            />
+            <div className="h-8 w-px bg-slate-200 dark:bg-slate-700 shrink-0" aria-hidden="true" />
+            <div className="shrink-0 px-1 py-0.5">
+              <img
+                src="/assets/aistudio/Logo_Infranexia_transparent.png"
+                alt="InfraNexia"
+                className="h-9 sm:h-11 w-auto object-contain shrink-0 logo-white-outline"
+                referrerPolicy="no-referrer"
+              />
+            </div>
           </div>
         </header>
 
@@ -615,10 +672,8 @@ export default function App() {
           {activeSection === 'overview' && (
             <OverviewView
               dataset={dataset}
-              filters={incidentFilters}
               deduplicatedOnly={deduplicatedOnly}
-              onUpdateFilters={handleUpdateFilters}
-              onResetFilters={() => setIncidentFilters(DEFAULT_FILTERS)}
+              isDark={isDark}
               onToggleDeduplicated={setDeduplicatedOnly}
               onNavigateIncidents={handleNavigateIncidents}
               onInspectSite={(siteId) => setDrawerSelection({ kind: 'site', siteId })}
@@ -656,11 +711,11 @@ export default function App() {
           )}
         </main>
 
-        <footer className="border-t border-slate-200/80 bg-white/75 backdrop-blur-md">
-          <div className="mx-auto flex max-w-[1440px] items-center justify-between px-4 py-3.5 text-xs text-slate-600 sm:px-6 lg:px-8">
+        <footer className="border-t border-slate-200/80 dark:border-slate-700/70 bg-white/75 dark:bg-slate-900/75 backdrop-blur-md transition-colors">
+          <div className="mx-auto flex max-w-[1440px] items-center justify-between px-4 py-3.5 text-xs text-slate-600 dark:text-slate-300 sm:px-6 lg:px-8">
             <span>Telkomsat Starlink · Monitoring &amp; Master Site</span>
             <span>
-              Dibuat oleh <strong className="font-bold text-red-600">Ponco Hadi M.</strong> · 2026
+              Dibuat oleh <strong className="font-bold text-red-600 dark:text-red-400">Ponco Hadi M.</strong> · 2026
             </span>
           </div>
         </footer>

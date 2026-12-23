@@ -8,12 +8,9 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { ArrowUpRight, Download, RotateCcw, Search } from 'lucide-react';
+import { ArrowUpRight, Download } from 'lucide-react';
 import {
-  INCIDENT_TYPES,
-  REGIONALS,
   computeFilteredStats,
-  computeInventoryStats,
   exportIncidentsCsv,
   type DatasetBundle,
 } from '../data/analytics';
@@ -21,10 +18,8 @@ import type { IncidentFilterState } from '../types';
 
 interface OverviewViewProps {
   dataset: DatasetBundle;
-  filters: IncidentFilterState;
   deduplicatedOnly: boolean;
-  onUpdateFilters: (partial: Partial<IncidentFilterState>) => void;
-  onResetFilters: () => void;
+  isDark: boolean;
   onToggleDeduplicated: (value: boolean) => void;
   onNavigateIncidents: (partialFilter: Partial<IncidentFilterState>) => void;
   onInspectSite: (siteId: string) => void;
@@ -32,78 +27,63 @@ interface OverviewViewProps {
 
 export function OverviewView({
   dataset,
-  filters,
   deduplicatedOnly,
-  onUpdateFilters,
-  onResetFilters,
+  isDark,
   onToggleDeduplicated,
   onNavigateIncidents,
   onInspectSite,
 }: OverviewViewProps) {
-  const inventoryStats = useMemo(() => computeInventoryStats(dataset), [dataset]);
-
-  const cnopRegionOptions = useMemo(() => {
-    const regions = inventoryStats.regions.map((r) => r.region);
-    return [...regions, 'Unmatched'];
-  }, [inventoryStats]);
-
-  const activeIncidents = useMemo(() => {
-    const q = filters.search.trim().toLowerCase();
-    return dataset.enrichedIncidents.filter((row) => {
-      if (deduplicatedOnly && row.isDuplicateLog) return false;
-      if (filters.status !== 'ALL' && row.status !== filters.status) return false;
-      if (filters.regional !== 'ALL' && row.regional !== filters.regional) return false;
-      if (filters.incidentType !== 'ALL' && row.incidentType !== filters.incidentType) return false;
-      if (filters.cnopRegion !== 'ALL') {
-        if (row.resolvedCnopRegion !== filters.cnopRegion) return false;
+  const chartGridColor = isDark ? '#334155' : '#e2e8f0';
+  const chartTickColor = isDark ? '#cbd5e1' : '#334155';
+  const chartMutedTickColor = isDark ? '#94a3b8' : '#64748b';
+  const chartCursorFill = isDark ? 'rgba(30, 41, 59, 0.55)' : '#f8fafc';
+  const chartTooltipStyle = isDark
+    ? {
+        borderRadius: 6,
+        border: '1px solid #475569',
+        backgroundColor: '#0f172a',
+        color: '#f1f5f9',
+        fontSize: 12,
       }
-      if (q) {
-        const hay = [
-          row.ticketNumber,
-          row.siteId,
-          row.siteName,
-          row.regional,
-          row.rfoCategory,
-          row.rfoDetail,
-          row.resolvedCnopRegion === 'Unmatched' ? '' : row.resolvedCnopRegion,
-          row.primaryBilling?.farSiteHub ?? '',
-        ]
-          .join(' ')
-          .toLowerCase();
-        if (!hay.includes(q)) return false;
-      }
-      return true;
-    });
-  }, [filters, deduplicatedOnly, dataset]);
+    : {
+        borderRadius: 6,
+        border: '1px solid #cbd5e1',
+        backgroundColor: '#ffffff',
+        color: '#0f172a',
+        fontSize: 12,
+      };
+  const activeIncidents = useMemo(
+    () =>
+      deduplicatedOnly
+        ? dataset.enrichedIncidents.filter((row) => !row.isDuplicateLog)
+        : dataset.enrichedIncidents,
+    [deduplicatedOnly, dataset]
+  );
 
   const stats = useMemo(() => computeFilteredStats(activeIncidents), [activeIncidents]);
 
-  const openCount = activeIncidents.filter((i) => i.status === 'OPEN').length;
-  const closedCount = activeIncidents.filter((i) => i.status === 'CLOSED').length;
-  const mttrSamples = useMemo(
-    () =>
-      activeIncidents
-        .map((i) => i.mttrHours)
-        .filter((v): v is number => typeof v === 'number' && !Number.isNaN(v)),
-    [activeIncidents]
-  );
-  const avgMttrHours = useMemo(() => {
-    if (mttrSamples.length === 0) return null;
-    const sum = mttrSamples.reduce((acc, v) => acc + v, 0);
-    return Math.round((sum / mttrSamples.length) * 100) / 100;
-  }, [mttrSamples]);
-  const affectedSiteIds = useMemo(
-    () => new Set(activeIncidents.map((i) => i.siteId)),
-    [activeIncidents]
-  );
-  const matchedAffectedCount = useMemo(
-    () =>
-      Array.from(affectedSiteIds).filter((id) => {
-        const summary = dataset.siteSummaries.find((s) => s.siteId === id);
-        return Boolean(summary && (summary.isMatched || summary.isRegionFallbackMapped));
-      }).length,
-    [affectedSiteIds, dataset]
-  );
+  // Overall live database KPIs (always reflect all OPEN & CLOSED tickets in database)
+  const summaryTotals = useMemo(() => {
+    const all = dataset.enrichedIncidents;
+    const open = all.filter((i) => i.status === 'OPEN').length;
+    const closed = all.filter((i) => i.status === 'CLOSED').length;
+    const total = open + closed;
+    const mttrSamples = all
+      .filter((i) => i.status === 'CLOSED')
+      .map((i) => i.mttrHours)
+      .filter((v): v is number => typeof v === 'number' && Number.isFinite(v) && v >= 0);
+    const avgMttrHours =
+      mttrSamples.length > 0
+        ? Math.round((mttrSamples.reduce((acc, v) => acc + v, 0) / mttrSamples.length) * 100) / 100
+        : null;
+    return {
+      total,
+      open,
+      closed,
+      mttrCount: mttrSamples.length,
+      avgMttrHours,
+    };
+  }, [dataset]);
 
   // Top 8 repeat incident sites within current filtered rows
   const top8SiteChart = useMemo(() => {
@@ -141,25 +121,18 @@ export function OverviewView({
       .slice(0, 10);
   }, [activeIncidents, dataset]);
 
-  const hasFilter =
-    filters.search !== '' ||
-    filters.status !== 'ALL' ||
-    filters.regional !== 'ALL' ||
-    filters.cnopRegion !== 'ALL' ||
-    filters.incidentType !== 'ALL';
-
   return (
     <div className="space-y-6">
       {/* Header & Deduplication Mode */}
       <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
         <div>
-          <p className="text-xs font-medium text-slate-600">
+          <p className="text-xs font-medium text-slate-600 dark:text-slate-400">
             Telkomsat Starlink · Monitoring &amp; Master Site
           </p>
-          <h1 className="mt-0.5 font-display text-2xl font-semibold tracking-tight text-slate-900">
+          <h1 className="mt-0.5 font-display text-2xl font-semibold tracking-tight text-slate-900 dark:text-slate-100">
             Dashboard Gangguan &amp; Performa Layanan
           </h1>
-          <p className="mt-1 text-sm text-slate-700">
+          <p className="mt-1 text-sm text-slate-700 dark:text-slate-300">
             Rekonsiliasi {dataset.enrichedIncidents.length} log tiket gangguan dengan{' '}
             {dataset.enrichedBillingSites.length} Master Site CNOP Satellite.
           </p>
@@ -168,7 +141,7 @@ export function OverviewView({
         <div className="flex flex-wrap items-center gap-2.5 self-start lg:self-auto">
           {dataset.reconciliationSummary.duplicateLogRowCount > 0 && (
             <div
-              className="inline-flex items-center rounded-lg border border-slate-200 bg-slate-100/90 p-1"
+              className="inline-flex items-center rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-100/90 dark:bg-slate-800/90 p-1"
               role="group"
               aria-label="Mode deduplikasi tiket"
             >
@@ -177,8 +150,8 @@ export function OverviewView({
                 onClick={() => onToggleDeduplicated(false)}
                 className={`whitespace-nowrap shrink-0 rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
                   !deduplicatedOnly
-                    ? 'bg-white text-slate-900 shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
+                    ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-xs'
+                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
                 Semua Log ({dataset.enrichedIncidents.length})
@@ -188,8 +161,8 @@ export function OverviewView({
                 onClick={() => onToggleDeduplicated(true)}
                 className={`whitespace-nowrap shrink-0 rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
                   deduplicatedOnly
-                    ? 'bg-white text-slate-900 shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
+                    ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-xs'
+                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
                 Unik ({dataset.uniqueTicketCount})
@@ -198,261 +171,101 @@ export function OverviewView({
           )}
           <button
             type="button"
-            onClick={() => exportIncidentsCsv(activeIncidents, 'tiket_starlink_terfilter.csv')}
+            onClick={() => exportIncidentsCsv(activeIncidents, 'tiket_starlink.csv')}
             className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-md bg-emerald-700 px-3.5 py-2 text-xs font-medium text-white transition-colors hover:bg-emerald-800 focus-visible:outline-2 focus-visible:outline-emerald-600"
           >
             <Download className="h-3.5 w-3.5" />
-            Unduh CSV Terfilter
+            Unduh CSV
           </button>
         </div>
       </div>
 
-      {/* Unified Filter Bar */}
-      <section className="rounded-lg border border-slate-200/90 bg-white/90 backdrop-blur-sm p-4">
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
-          <div>
-            <label
-              htmlFor="overview-search"
-              className="mb-1 block text-xs font-medium text-slate-600"
-            >
-              Cari Site / Tiket
-            </label>
-            <div className="relative">
-              <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
-              <input
-                id="overview-search"
-                type="search"
-                value={filters.search}
-                onChange={(e) => onUpdateFilters({ search: e.target.value })}
-                placeholder="Site ID, Nama, INC..."
-                className="w-full rounded-md border border-slate-300 bg-white py-2 pl-8 pr-3 text-xs text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:outline-none"
-              />
-            </div>
-          </div>
-
-          <div>
-            <label
-              htmlFor="overview-status"
-              className="mb-1 block text-xs font-medium text-slate-600"
-            >
-              Status Tiket
-            </label>
-            <select
-              id="overview-status"
-              value={filters.status}
-              onChange={(e) =>
-                onUpdateFilters({ status: e.target.value as IncidentFilterState['status'] })
-              }
-              className="w-full rounded-md border border-slate-300 bg-white px-2.5 py-2 text-xs text-slate-900 focus:border-blue-600 focus:outline-none"
-            >
-              <option value="ALL">Semua Status</option>
-              <option value="OPEN">OPEN (Aktif)</option>
-              <option value="CLOSED">CLOSED (Selesai)</option>
-            </select>
-          </div>
-
-          <div>
-            <label
-              htmlFor="overview-regional"
-              className="mb-1 block text-xs font-medium text-slate-600"
-            >
-              Regional TSEL
-            </label>
-            <select
-              id="overview-regional"
-              value={filters.regional}
-              onChange={(e) => onUpdateFilters({ regional: e.target.value })}
-              className="w-full rounded-md border border-slate-300 bg-white px-2.5 py-2 text-xs text-slate-900 focus:border-blue-600 focus:outline-none"
-            >
-              <option value="ALL">Semua Regional</option>
-              {REGIONALS.map((r) => (
-                <option key={r} value={r}>
-                  {r}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div>
-            <label
-              htmlFor="overview-cnop"
-              className="mb-1 block text-xs font-medium text-slate-600"
-            >
-              Region CNOP (Master)
-            </label>
-            <select
-              id="overview-cnop"
-              value={filters.cnopRegion}
-              onChange={(e) => onUpdateFilters({ cnopRegion: e.target.value })}
-              className="w-full rounded-md border border-slate-300 bg-white px-2.5 py-2 text-xs text-slate-900 focus:border-blue-600 focus:outline-none"
-            >
-              <option value="ALL">Semua Region CNOP</option>
-              {cnopRegionOptions.map((r) => (
-                <option key={r} value={r}>
-                  {r}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div>
-            <label
-              htmlFor="overview-type"
-              className="mb-1 block text-xs font-medium text-slate-600"
-            >
-              Jenis Gangguan
-            </label>
-            <select
-              id="overview-type"
-              value={filters.incidentType}
-              onChange={(e) => onUpdateFilters({ incidentType: e.target.value })}
-              className="w-full rounded-md border border-slate-300 bg-white px-2.5 py-2 text-xs text-slate-900 focus:border-blue-600 focus:outline-none"
-            >
-              <option value="ALL">Semua Jenis</option>
-              {INCIDENT_TYPES.map((t) => (
-                <option key={t} value={t}>
-                  {t}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
-
-        {hasFilter && (
-          <div className="mt-3 flex items-center justify-between border-t border-slate-200/80 pt-2.5 text-xs text-slate-600">
-            <span className="tabular-nums">
-              Menampilkan {activeIncidents.length} dari{' '}
-              {deduplicatedOnly ? dataset.uniqueTicketCount : dataset.enrichedIncidents.length}{' '}
-              log tiket sesuai filter aktif.
-            </span>
-            <button
-              type="button"
-              onClick={onResetFilters}
-              className="inline-flex items-center gap-1.5 font-medium text-blue-700 hover:text-blue-900"
-            >
-              <RotateCcw className="h-3.5 w-3.5" />
-              Reset Filter
-            </button>
-          </div>
-        )}
-      </section>
-
-      {/* 5-Column KPI Strip */}
-      <section className="grid grid-cols-2 gap-4 lg:grid-cols-5">
+      {/* 4-Column KPI Strip */}
+      <section className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <button
           type="button"
           onClick={() =>
             onNavigateIncidents({
-              ...filters,
-              duplicateMode: deduplicatedOnly ? 'PRIMARY' : 'ALL',
+              status: 'ALL',
+              duplicateMode: 'ALL',
             })
           }
-          className="group rounded-lg border border-slate-200/90 bg-white/90 backdrop-blur-sm p-4 text-left transition-colors hover:border-slate-300 focus-visible:outline-2 focus-visible:outline-blue-600"
+          className="group relative flex flex-col items-center justify-center rounded-lg border border-slate-200/90 dark:border-slate-700/80 bg-white/90 dark:bg-slate-900/85 backdrop-blur-sm px-4 py-5 text-center transition-colors hover:border-slate-300 dark:hover:border-slate-600 focus-visible:outline-2 focus-visible:outline-blue-600"
         >
-          <div className="flex items-center justify-between text-xs font-medium text-slate-500">
-            <span>Total Tiket</span>
-            <ArrowUpRight className="h-3.5 w-3.5 text-slate-400 group-hover:text-slate-700" />
+          <ArrowUpRight className="absolute right-3 top-3 h-3.5 w-3.5 text-slate-400 dark:text-slate-500 group-hover:text-slate-700 dark:group-hover:text-slate-200" />
+          <div className="text-xs font-semibold tracking-wide text-slate-500 dark:text-slate-400">
+            TOTAL TIKET
           </div>
-          <div className="mt-1.5 font-mono text-2xl font-semibold tabular-nums text-slate-900">
-            {activeIncidents.length}
+          <div className="mt-2 font-mono text-2xl font-semibold tabular-nums text-slate-900 dark:text-slate-100">
+            {summaryTotals.total}
           </div>
-          <p className="mt-1 text-[11px] text-slate-500 tabular-nums">
-            Dari {dataset.enrichedIncidents.length} log ({dataset.uniqueTicketCount} unik)
-          </p>
         </button>
 
         <button
           type="button"
           onClick={() =>
             onNavigateIncidents({
-              ...filters,
               status: 'OPEN',
-              duplicateMode: deduplicatedOnly ? 'PRIMARY' : 'ALL',
+              duplicateMode: 'ALL',
             })
           }
-          className="group rounded-lg border border-slate-200/90 bg-white/90 backdrop-blur-sm p-4 text-left transition-colors hover:border-slate-300 focus-visible:outline-2 focus-visible:outline-blue-600"
+          className="group relative flex flex-col items-center justify-center rounded-lg border border-slate-200/90 dark:border-slate-700/80 bg-white/90 dark:bg-slate-900/85 backdrop-blur-sm px-4 py-5 text-center transition-colors hover:border-slate-300 dark:hover:border-slate-600 focus-visible:outline-2 focus-visible:outline-blue-600"
         >
-          <div className="flex items-center justify-between text-xs font-medium text-slate-500">
-            <span>Tiket OPEN</span>
-            <ArrowUpRight className="h-3.5 w-3.5 text-slate-400 group-hover:text-slate-700" />
+          <ArrowUpRight className="absolute right-3 top-3 h-3.5 w-3.5 text-slate-400 dark:text-slate-500 group-hover:text-slate-700 dark:group-hover:text-slate-200" />
+          <div className="text-xs font-semibold tracking-wide text-slate-500 dark:text-slate-400">
+            OPEN
           </div>
-          <div className="mt-1.5 font-mono text-2xl font-semibold tabular-nums text-red-700">
-            {openCount}
+          <div className="mt-2 font-mono text-2xl font-semibold tabular-nums text-red-700 dark:text-red-400">
+            {summaryTotals.open}
           </div>
-          <p className="mt-1 text-[11px] text-slate-500">
-            {dataset.conflictingTickets.length > 0
-              ? `Sedang ditangani · ${dataset.conflictingTickets.length} konflik`
-              : 'Sedang ditangani · 0 konflik'}
-          </p>
         </button>
 
         <button
           type="button"
           onClick={() =>
             onNavigateIncidents({
-              ...filters,
               status: 'CLOSED',
-              duplicateMode: deduplicatedOnly ? 'PRIMARY' : 'ALL',
+              duplicateMode: 'ALL',
             })
           }
-          className="group rounded-lg border border-slate-200/90 bg-white/90 backdrop-blur-sm p-4 text-left transition-colors hover:border-slate-300 focus-visible:outline-2 focus-visible:outline-blue-600"
+          className="group relative flex flex-col items-center justify-center rounded-lg border border-slate-200/90 dark:border-slate-700/80 bg-white/90 dark:bg-slate-900/85 backdrop-blur-sm px-4 py-5 text-center transition-colors hover:border-slate-300 dark:hover:border-slate-600 focus-visible:outline-2 focus-visible:outline-blue-600"
         >
-          <div className="flex items-center justify-between text-xs font-medium text-slate-500">
-            <span>Tiket CLOSED</span>
-            <ArrowUpRight className="h-3.5 w-3.5 text-slate-400 group-hover:text-slate-700" />
+          <ArrowUpRight className="absolute right-3 top-3 h-3.5 w-3.5 text-slate-400 dark:text-slate-500 group-hover:text-slate-700 dark:group-hover:text-slate-200" />
+          <div className="text-xs font-semibold tracking-wide text-slate-500 dark:text-slate-400">
+            CLOSED
           </div>
-          <div className="mt-1.5 font-mono text-2xl font-semibold tabular-nums text-emerald-700">
-            {closedCount}
+          <div className="mt-2 font-mono text-2xl font-semibold tabular-nums text-emerald-700 dark:text-emerald-400">
+            {summaryTotals.closed}
           </div>
-          <p className="mt-1 text-[11px] text-slate-500">Sudah selesai</p>
         </button>
 
-        <div className="rounded-lg border border-slate-200/90 bg-white/90 backdrop-blur-sm p-4">
-          <div className="text-xs font-medium text-slate-500">Rata-Rata MTTR</div>
+        <div className="flex flex-col items-center justify-center rounded-lg border border-slate-200/90 dark:border-slate-700/80 bg-white/90 dark:bg-slate-900/85 backdrop-blur-sm px-4 py-5 text-center">
+          <div className="text-xs font-semibold tracking-wide text-slate-500 dark:text-slate-400">
+            AVERAGE MTTR CLOSED
+          </div>
           <div
-            className={`mt-1.5 font-mono text-2xl font-semibold tabular-nums ${
-              avgMttrHours !== null ? 'text-amber-700' : 'text-slate-400'
+            className={`mt-2 font-mono text-2xl font-semibold tabular-nums ${
+              summaryTotals.avgMttrHours !== null
+                ? 'text-amber-700 dark:text-amber-400'
+                : 'text-slate-400 dark:text-slate-500'
             }`}
           >
-            {avgMttrHours !== null ? `${avgMttrHours.toFixed(2).replace('.', ',')} Jam` : '—'}
+            {summaryTotals.avgMttrHours !== null
+              ? `${summaryTotals.avgMttrHours.toFixed(2).replace('.', ',')} Jam`
+              : '—'}
           </div>
-          <p className="mt-1 text-[11px] text-slate-500 tabular-nums">
-            {avgMttrHours !== null
-              ? `Dari ${mttrSamples.length} tiket dengan timestamp`
-              : 'Otomatis terhitung saat tiket ditutup'}
-          </p>
         </div>
-
-        <button
-          type="button"
-          onClick={() => onNavigateIncidents({})}
-          className="col-span-2 lg:col-span-1 group rounded-lg border border-slate-200/90 bg-white/90 backdrop-blur-sm p-4 text-left transition-colors hover:border-slate-300 focus-visible:outline-2 focus-visible:outline-blue-600"
-        >
-          <div className="flex items-center justify-between text-xs font-medium text-slate-500">
-            <span>Site Terdampak</span>
-            <ArrowUpRight className="h-3.5 w-3.5 text-slate-400 group-hover:text-slate-700" />
-          </div>
-          <div className="mt-1.5 font-mono text-2xl font-semibold tabular-nums text-slate-900">
-            {affectedSiteIds.size}
-          </div>
-          <p className="mt-1 text-[11px] text-slate-500 tabular-nums">
-            {matchedAffectedCount} cocok · {affectedSiteIds.size - matchedAffectedCount} belum di Master
-          </p>
-        </button>
       </section>
 
       {/* 3-Column Charts Grid */}
       <section className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         {/* Chart 1: Tiket per Regional TSEL */}
-        <div className="flex flex-col rounded-lg border border-slate-200/90 bg-white/90 backdrop-blur-sm p-5">
+        <div className="flex flex-col rounded-lg border border-slate-200/90 dark:border-slate-700/80 bg-white/90 dark:bg-slate-900/85 backdrop-blur-sm p-5">
           <div className="flex items-start justify-between gap-2">
             <div>
-              <h2 className="font-display text-sm font-semibold text-slate-900">
+              <h2 className="font-display text-sm font-semibold text-slate-900 dark:text-slate-100">
                 Tiket per Regional TSEL
               </h2>
-              <p className="mt-0.5 text-xs text-slate-500">
-                Klik batang untuk memfilter regional
-              </p>
             </div>
           </div>
           <div className="mt-4 h-64 w-full min-w-0">
@@ -461,26 +274,22 @@ export function OverviewView({
                 data={stats.regionalBreakdown}
                 margin={{ top: 8, right: 8, left: -16, bottom: 4 }}
               >
-                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
+                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={chartGridColor} />
                 <XAxis
                   dataKey="regional"
-                  tick={{ fontSize: 10, fill: '#334155' }}
-                  axisLine={{ stroke: '#e2e8f0' }}
+                  tick={{ fontSize: 10, fill: chartTickColor }}
+                  axisLine={{ stroke: chartGridColor }}
                   tickLine={false}
                 />
                 <YAxis
-                  tick={{ fontSize: 11, fill: '#64748b' }}
+                  tick={{ fontSize: 11, fill: chartMutedTickColor }}
                   axisLine={false}
                   tickLine={false}
                   allowDecimals={false}
                 />
                 <Tooltip
-                  cursor={{ fill: '#f8fafc' }}
-                  contentStyle={{
-                    borderRadius: 6,
-                    border: '1px solid #cbd5e1',
-                    fontSize: 12,
-                  }}
+                  cursor={{ fill: chartCursorFill }}
+                  contentStyle={chartTooltipStyle}
                 />
                 <Bar
                   dataKey="open"
@@ -490,7 +299,7 @@ export function OverviewView({
                   className="cursor-pointer"
                   onClick={(entry) => {
                     const reg = (entry?.payload as { regional?: string } | undefined)?.regional;
-                    if (reg) onUpdateFilters({ regional: reg });
+                    if (reg) onNavigateIncidents({ regional: reg });
                   }}
                 />
                 <Bar
@@ -502,7 +311,7 @@ export function OverviewView({
                   className="cursor-pointer"
                   onClick={(entry) => {
                     const reg = (entry?.payload as { regional?: string } | undefined)?.regional;
-                    if (reg) onUpdateFilters({ regional: reg });
+                    if (reg) onNavigateIncidents({ regional: reg });
                   }}
                 />
               </BarChart>
@@ -511,14 +320,11 @@ export function OverviewView({
         </div>
 
         {/* Chart 2: Klasifikasi Penyebab */}
-        <div className="flex flex-col rounded-lg border border-slate-200/90 bg-white/90 backdrop-blur-sm p-5">
+        <div className="flex flex-col rounded-lg border border-slate-200/90 dark:border-slate-700/80 bg-white/90 dark:bg-slate-900/85 backdrop-blur-sm p-5">
           <div>
-            <h2 className="font-display text-sm font-semibold text-slate-900">
+            <h2 className="font-display text-sm font-semibold text-slate-900 dark:text-slate-100">
               Klasifikasi Penyebab
             </h2>
-            <p className="mt-0.5 text-xs text-slate-500">
-              Kategori RFO (klik untuk buka daftar tiket)
-            </p>
           </div>
           <div className="mt-4 h-64 w-full min-w-0">
             <ResponsiveContainer width="100%" height="100%">
@@ -527,11 +333,11 @@ export function OverviewView({
                 layout="vertical"
                 margin={{ top: 4, right: 12, left: 0, bottom: 4 }}
               >
-                <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#e2e8f0" />
+                <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke={chartGridColor} />
                 <XAxis
                   type="number"
-                  tick={{ fontSize: 11, fill: '#64748b' }}
-                  axisLine={{ stroke: '#e2e8f0' }}
+                  tick={{ fontSize: 11, fill: chartMutedTickColor }}
+                  axisLine={{ stroke: chartGridColor }}
                   tickLine={false}
                   allowDecimals={false}
                 />
@@ -539,17 +345,13 @@ export function OverviewView({
                   type="category"
                   dataKey="category"
                   width={112}
-                  tick={{ fontSize: 10, fill: '#334155' }}
+                  tick={{ fontSize: 10, fill: chartTickColor }}
                   axisLine={false}
                   tickLine={false}
                 />
                 <Tooltip
-                  cursor={{ fill: '#f8fafc' }}
-                  contentStyle={{
-                    borderRadius: 6,
-                    border: '1px solid #cbd5e1',
-                    fontSize: 12,
-                  }}
+                  cursor={{ fill: chartCursorFill }}
+                  contentStyle={chartTooltipStyle}
                 />
                 <Bar
                   dataKey="open"
@@ -561,7 +363,6 @@ export function OverviewView({
                     const cat = (entry?.payload as { category?: string } | undefined)?.category;
                     if (cat) {
                       onNavigateIncidents({
-                        ...filters,
                         rfoCategory: cat,
                         duplicateMode: deduplicatedOnly ? 'PRIMARY' : 'ALL',
                       });
@@ -572,14 +373,13 @@ export function OverviewView({
                   dataKey="closed"
                   name="CLOSED"
                   stackId="a"
-                  fill="#1e293b"
+                  fill={isDark ? '#60a5fa' : '#1e293b'}
                   radius={[0, 3, 3, 0]}
                   className="cursor-pointer"
                   onClick={(entry) => {
                     const cat = (entry?.payload as { category?: string } | undefined)?.category;
                     if (cat) {
                       onNavigateIncidents({
-                        ...filters,
                         rfoCategory: cat,
                         duplicateMode: deduplicatedOnly ? 'PRIMARY' : 'ALL',
                       });
@@ -592,14 +392,11 @@ export function OverviewView({
         </div>
 
         {/* Chart 3: Top 8 Site Repeat Incident */}
-        <div className="flex flex-col rounded-lg border border-slate-200/90 bg-white/90 backdrop-blur-sm p-5">
+        <div className="flex flex-col rounded-lg border border-slate-200/90 dark:border-slate-700/80 bg-white/90 dark:bg-slate-900/85 backdrop-blur-sm p-5">
           <div>
-            <h2 className="font-display text-sm font-semibold text-slate-900">
+            <h2 className="font-display text-sm font-semibold text-slate-900 dark:text-slate-100">
               Top 8 Site Repeat Incident
             </h2>
-            <p className="mt-0.5 text-xs text-slate-500">
-              Klik batang untuk detail site &amp; Master Data
-            </p>
           </div>
           <div className="mt-4 h-64 w-full min-w-0">
             <ResponsiveContainer width="100%" height="100%">
@@ -608,11 +405,11 @@ export function OverviewView({
                 layout="vertical"
                 margin={{ top: 4, right: 12, left: 0, bottom: 4 }}
               >
-                <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#e2e8f0" />
+                <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke={chartGridColor} />
                 <XAxis
                   type="number"
-                  tick={{ fontSize: 11, fill: '#64748b' }}
-                  axisLine={{ stroke: '#e2e8f0' }}
+                  tick={{ fontSize: 11, fill: chartMutedTickColor }}
+                  axisLine={{ stroke: chartGridColor }}
                   tickLine={false}
                   allowDecimals={false}
                 />
@@ -620,17 +417,13 @@ export function OverviewView({
                   type="category"
                   dataKey="siteId"
                   width={60}
-                  tick={{ fontSize: 10, fill: '#334155' }}
+                  tick={{ fontSize: 10, fill: chartTickColor }}
                   axisLine={false}
                   tickLine={false}
                 />
                 <Tooltip
-                  cursor={{ fill: '#f8fafc' }}
-                  contentStyle={{
-                    borderRadius: 6,
-                    border: '1px solid #cbd5e1',
-                    fontSize: 12,
-                  }}
+                  cursor={{ fill: chartCursorFill }}
+                  contentStyle={chartTooltipStyle}
                 />
                 <Bar
                   dataKey="open"
@@ -662,25 +455,21 @@ export function OverviewView({
       </section>
 
       {/* Top Repeat Sites Detail Table */}
-      <section className="rounded-lg border border-slate-200/90 bg-white/90 backdrop-blur-sm">
-        <div className="flex flex-col gap-2 border-b border-slate-200 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+      <section className="rounded-lg border border-slate-200/90 dark:border-slate-700/80 bg-white/90 dark:bg-slate-900/85 backdrop-blur-sm overflow-hidden">
+        <div className="flex flex-col gap-2 border-b border-slate-200 dark:border-slate-700/80 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h2 className="font-display text-sm font-semibold text-slate-900">
+            <h2 className="font-display text-sm font-semibold text-slate-900 dark:text-slate-100">
               Ringkasan Site dengan Gangguan Berulang
             </h2>
-            <p className="mt-0.5 text-xs text-slate-500">
-              Klik baris untuk melihat kecocokan Master Site dan riwayat tiket lengkap
-            </p>
           </div>
           <button
             type="button"
             onClick={() =>
               onNavigateIncidents({
-                ...filters,
                 duplicateMode: deduplicatedOnly ? 'PRIMARY' : 'ALL',
               })
             }
-            className="text-xs font-medium text-blue-700 hover:text-blue-900 self-start sm:self-auto"
+            className="text-xs font-medium text-blue-700 dark:text-sky-400 hover:text-blue-900 dark:hover:text-sky-300 self-start sm:self-auto"
           >
             Lihat semua tiket ({activeIncidents.length})
           </button>
@@ -689,7 +478,7 @@ export function OverviewView({
         <div className="table-scroll overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead>
-              <tr className="border-b border-slate-200 bg-slate-50/70 text-[11px] font-semibold text-slate-600">
+              <tr className="border-b border-slate-200 dark:border-slate-700/80 bg-slate-50/70 dark:bg-slate-800/70 text-[11px] font-semibold text-slate-600 dark:text-slate-300">
                 <th className="px-5 py-2.5">Site ID</th>
                 <th className="px-4 py-2.5">Nama Site</th>
                 <th className="px-4 py-2.5">Region CNOP · Far End Hub</th>
@@ -699,10 +488,10 @@ export function OverviewView({
                 <th className="px-5 py-2.5">Status Master Site</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
               {topRepeatSites.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="px-6 py-10 text-center text-slate-500">
+                  <td colSpan={7} className="px-6 py-10 text-center text-slate-500 dark:text-slate-400">
                     Tidak ada site yang cocok dengan filter aktif.
                   </td>
                 </tr>
@@ -711,48 +500,48 @@ export function OverviewView({
                   <tr
                     key={s.siteId}
                     onClick={() => onInspectSite(s.siteId)}
-                    className="cursor-pointer transition-colors hover:bg-slate-50"
+                    className="cursor-pointer transition-colors hover:bg-slate-50 dark:hover:bg-slate-800/60"
                   >
-                    <td className="px-5 py-2.5 font-mono font-medium text-slate-900">
+                    <td className="px-5 py-2.5 font-mono font-medium text-slate-900 dark:text-slate-100">
                       {s.siteId}
                     </td>
-                    <td className="px-4 py-2.5 text-slate-800">
+                    <td className="px-4 py-2.5 text-slate-800 dark:text-slate-200">
                       {s.ticketSiteNames.join(' / ')}
                       {s.hasNameDiscrepancy && (
-                        <span className="ml-1.5 text-[11px] text-amber-700">(beda nama)</span>
+                        <span className="ml-1.5 text-[11px] text-amber-700 dark:text-amber-400">(beda nama)</span>
                       )}
                     </td>
-                    <td className="px-4 py-2.5 text-slate-600">
+                    <td className="px-4 py-2.5 text-slate-600 dark:text-slate-300">
                       {s.isMatched
                         ? `${s.billingRegion} · ${s.billingHub}`
                         : s.isRegionFallbackMapped
                         ? s.resolvedCnopRegion
                         : '—'}
                     </td>
-                    <td className="px-4 py-2.5 font-mono text-slate-600">
+                    <td className="px-4 py-2.5 font-mono text-slate-600 dark:text-slate-300">
                       {s.ticketRegionals.join(', ')}
                     </td>
-                    <td className="px-4 py-2.5 text-right font-mono font-semibold tabular-nums text-slate-900">
+                    <td className="px-4 py-2.5 text-right font-mono font-semibold tabular-nums text-slate-900 dark:text-slate-100">
                       {s.displayLogs}
                     </td>
                     <td
                       className={`px-4 py-2.5 text-right font-mono tabular-nums ${
-                        s.displayOpen > 0 ? 'font-semibold text-red-700' : 'text-slate-400'
+                        s.displayOpen > 0 ? 'font-semibold text-red-700 dark:text-red-400' : 'text-slate-400 dark:text-slate-500'
                       }`}
                     >
                       {s.displayOpen}
                     </td>
                     <td className="px-5 py-2.5">
                       {s.isMatched ? (
-                        <span className="font-medium text-emerald-700">
+                        <span className="font-medium text-emerald-700 dark:text-emerald-400">
                           Terdaftar · {s.billingProvider}
                         </span>
                       ) : s.isRegionFallbackMapped ? (
-                        <span className="font-medium text-emerald-700">
+                        <span className="font-medium text-emerald-700 dark:text-emerald-400">
                           {s.resolvedCnopRegion}
                         </span>
                       ) : (
-                        <span className="font-medium text-red-700">Belum Tercatat</span>
+                        <span className="font-medium text-red-700 dark:text-red-400">Belum Tercatat</span>
                       )}
                     </td>
                   </tr>

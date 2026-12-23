@@ -1,7 +1,7 @@
 import type { BillingSiteRecord, IncidentRecord } from "../types";
 
-// Source [1] deduplicated (55 unique incident tickets; duplicate/conflicting rows removed) and source [2] (158 CNOP billing sites + summary row 0)
-// Cleaned: removed 5 duplicate/conflicting ticket rows (id 17, 25, 30, 34, 46) — 55 unique tickets remain
+// Source [1] deduplicated (60 unique incident tickets: 15 OPEN, 45 CLOSED) and source [2] (158 CNOP billing sites + summary row 0)
+// Synced with CSV: added 4 new OPEN tickets (id 62-65), populated Waktu Open/Close/MTTR for 20 CLOSED tickets, preserved existing/old data for duplicates (INC54385531, INC54882182) & status/regional conflicts
 export const INCIDENT_RECORDS: IncidentRecord[] = [
   {
     "id": 1,
@@ -12,9 +12,9 @@ export const INCIDENT_RECORDS: IncidentRecord[] = [
     "regional": "REGTSEL11",
     "incidentType": "DOWN",
     "status": "OPEN",
-    "rfoCategory": "PIC/Akses Lokasi",
-    "rfoDetail": "Plan teknisi terkendala visit karena zona merah",
-    "lastOnline": "",
+    "rfoCategory": "Perangkat/Config",
+    "rfoDetail": "Plan kan teknisi onsite, info terakhir masih frezze network.",
+    "lastOnline": "2026-11-10 09:19:53",
     "isDuplicateLog": false
   },
   {
@@ -40,9 +40,9 @@ export const INCIDENT_RECORDS: IncidentRecord[] = [
     "regional": "REGTSEL11",
     "incidentType": "DOWN",
     "status": "OPEN",
-    "rfoCategory": "Power",
-    "rfoDetail": "Indikasi padam listrik, kelistrikan hanya menyala malam hari",
-    "lastOnline": "2026-12-21 04:03:42",
+    "rfoCategory": "PIC/Akses Lokasi",
+    "rfoDetail": "On koordinasi pic dulu",
+    "lastOnline": "2026-11-24 08:53:49",
     "isDuplicateLog": false
   },
   {
@@ -55,8 +55,8 @@ export const INCIDENT_RECORDS: IncidentRecord[] = [
     "incidentType": "DOWN",
     "status": "OPEN",
     "rfoCategory": "PIC/Akses Lokasi",
-    "rfoDetail": "Masih coba hubungi PIC secara berkala",
-    "lastOnline": "",
+    "rfoDetail": "On koordinasi dengan pic terlebih dulu.",
+    "lastOnline": "2026-12-17 08:46:09",
     "isDuplicateLog": false
   },
   {
@@ -68,9 +68,9 @@ export const INCIDENT_RECORDS: IncidentRecord[] = [
     "regional": "REGTSEL11",
     "incidentType": "DOWN",
     "status": "OPEN",
-    "rfoCategory": "PIC/Akses Lokasi",
-    "rfoDetail": "Masih mencoba hubungi PIC untuk pastikan kondisi",
-    "lastOnline": "",
+    "rfoCategory": "Power",
+    "rfoDetail": "Info pic PLN off 4 hari, untuk saat ini pic masih diluar dan balik hari jumat",
+    "lastOnline": "2026-12-17 08:50:56",
     "isDuplicateLog": false
   },
   {
@@ -83,8 +83,8 @@ export const INCIDENT_RECORDS: IncidentRecord[] = [
     "incidentType": "DOWN",
     "status": "OPEN",
     "rfoCategory": "PIC/Akses Lokasi",
-    "rfoDetail": "Masih mencoba hubungi PIC untuk pastikan kondisi",
-    "lastOnline": "",
+    "rfoDetail": "Untuk pic masih diluar akan balik hari Kamis untuk pengecekan.",
+    "lastOnline": "2026-12-17 09:27:39",
     "isDuplicateLog": false
   },
   {
@@ -110,9 +110,79 @@ export const INCIDENT_RECORDS: IncidentRecord[] = [
     "regional": "REGTSEL11",
     "incidentType": "DOWN",
     "status": "OPEN",
+    "rfoCategory": "Perangkat/Config",
+    "rfoDetail": "KIT offline",
+    "lastOnline": "2026-12-18 09:23:13",
+    "isDuplicateLog": false
+  },
+  {
+    "id": 61,
+    "ticketNumber": "INC56322989",
+    "siteId": "MXO055",
+    "subCode": "MZXTT1",
+    "siteName": "PRUDA",
+    "regional": "REGTSEL7",
+    "incidentType": "DOWN",
+    "status": "OPEN",
+    "rfoCategory": "Perangkat/Config",
+    "rfoDetail": "Port 5 ke arah BTS tidak connect & KIT Termonitor online, Di sisi BTS terdetek masih Down dan request visual check untuk indikator BTS nya",
+    "lastOnline": "2026-12-23 15:11:37",
+    "isDuplicateLog": false
+  },
+  {
+    "id": 62,
+    "ticketNumber": "INC56276849",
+    "siteId": "MXW096",
+    "subCode": "",
+    "siteName": "LUANG",
+    "regional": "REGTSEL11",
+    "incidentType": "DOWN",
+    "status": "OPEN",
     "rfoCategory": "PIC/Akses Lokasi",
-    "rfoDetail": "KIT offline, masih coba hubungi PIC",
-    "lastOnline": "",
+    "rfoDetail": "Sedang di koordinasikan dengan PIC",
+    "lastOnline": "2026-12-22 14:29:42",
+    "isDuplicateLog": false
+  },
+  {
+    "id": 63,
+    "ticketNumber": "INC56279606",
+    "siteId": "MXW062",
+    "subCode": "MZXIT1",
+    "siteName": "DAMER",
+    "regional": "REGTSEL11",
+    "incidentType": "DOWN",
+    "status": "OPEN",
+    "rfoCategory": "PIC/Akses Lokasi",
+    "rfoDetail": "Ada gangguan dr ODGJ pic sudah melaporkan ke pihak desa dan meminta perbaikan pagar supaya ODGJ tidak bisa masuk site, 10 minutes 25 seconds",
+    "lastOnline": "2026-12-22 15:19:31",
+    "isDuplicateLog": false
+  },
+  {
+    "id": 64,
+    "ticketNumber": "INC56279353",
+    "siteId": "MXX114",
+    "subCode": "MZXIJ2",
+    "siteName": "KAMPUNG WAAN",
+    "regional": "REGTSEL11",
+    "incidentType": "DOWN",
+    "status": "OPEN",
+    "rfoCategory": "PIC/Akses Lokasi",
+    "rfoDetail": "Menunggu info dr pic terlebih dahulu.",
+    "lastOnline": "2026-12-22 15:18:03",
+    "isDuplicateLog": false
+  },
+  {
+    "id": 65,
+    "ticketNumber": "INC56279549",
+    "siteId": "MXW098",
+    "subCode": "MZXJT1",
+    "siteName": "DENDER",
+    "regional": "REGTSEL11",
+    "incidentType": "DOWN",
+    "status": "OPEN",
+    "rfoCategory": "Perangkat/Config",
+    "rfoDetail": "KIT masih offline pak, saat ini masih belum bisa terhubung dengan PIC untuk pengecekan awal di lokasi.",
+    "lastOnline": "2026-12-22 15:21:49",
     "isDuplicateLog": false
   },
   {
@@ -126,7 +196,9 @@ export const INCIDENT_RECORDS: IncidentRecord[] = [
     "status": "CLOSED",
     "rfoCategory": "Perangkat/Config",
     "rfoDetail": "Action reboot perangkat di lokasi",
-    "lastOnline": "",
+    "lastOnline": "2026-10-26 08:35:13",
+    "closedAt": "2026-10-26 15:01:42",
+    "mttrHours": 6.44,
     "isDuplicateLog": false
   },
   {
@@ -140,7 +212,9 @@ export const INCIDENT_RECORDS: IncidentRecord[] = [
     "status": "CLOSED",
     "rfoCategory": "Power",
     "rfoDetail": "Isu power",
-    "lastOnline": "",
+    "lastOnline": "2026-10-26 08:38:55",
+    "closedAt": "2026-10-26 09:32:57",
+    "mttrHours": 0.9,
     "isDuplicateLog": false
   },
   {
@@ -154,7 +228,9 @@ export const INCIDENT_RECORDS: IncidentRecord[] = [
     "status": "CLOSED",
     "rfoCategory": "Power",
     "rfoDetail": "Starlink online dan normal pasca power off",
-    "lastOnline": "",
+    "lastOnline": "2026-10-26 17:41:39",
+    "closedAt": "2026-12-08 06:39:42",
+    "mttrHours": 1020.97,
     "isDuplicateLog": false
   },
   {
@@ -168,7 +244,9 @@ export const INCIDENT_RECORDS: IncidentRecord[] = [
     "status": "CLOSED",
     "rfoCategory": "Power",
     "rfoDetail": "Token sudah diisi",
-    "lastOnline": "",
+    "lastOnline": "2026-10-25 16:26:27",
+    "closedAt": "2026-10-27 08:48:56",
+    "mttrHours": 40.37,
     "isDuplicateLog": false
   },
   {
@@ -182,7 +260,9 @@ export const INCIDENT_RECORDS: IncidentRecord[] = [
     "status": "CLOSED",
     "rfoCategory": "Power",
     "rfoDetail": "Issue power",
-    "lastOnline": "",
+    "lastOnline": "2026-10-25 16:24:14",
+    "closedAt": "2026-10-27 08:47:43",
+    "mttrHours": 40.39,
     "isDuplicateLog": false
   },
   {
@@ -196,7 +276,9 @@ export const INCIDENT_RECORDS: IncidentRecord[] = [
     "status": "CLOSED",
     "rfoCategory": "Monitoring/Auto-UP",
     "rfoDetail": "Saat ini starlink online normal",
-    "lastOnline": "",
+    "lastOnline": "2026-10-22 21:45:51",
+    "closedAt": "2026-10-29 10:33:00",
+    "mttrHours": 156.79,
     "isDuplicateLog": false
   },
   {
@@ -210,7 +292,9 @@ export const INCIDENT_RECORDS: IncidentRecord[] = [
     "status": "CLOSED",
     "rfoCategory": "Power",
     "rfoDetail": "Issue power",
-    "lastOnline": "",
+    "lastOnline": "2026-10-27 13:00:25",
+    "closedAt": "2026-10-29 13:46:31",
+    "mttrHours": 48.77,
     "isDuplicateLog": false
   },
   {
@@ -224,7 +308,9 @@ export const INCIDENT_RECORDS: IncidentRecord[] = [
     "status": "CLOSED",
     "rfoCategory": "Monitoring/Auto-UP",
     "rfoDetail": "Link terpantau normal sisi starlink",
-    "lastOnline": "",
+    "lastOnline": "2026-10-28 08:40:03",
+    "closedAt": "2026-10-30 07:24:34",
+    "mttrHours": 46.74,
     "isDuplicateLog": false
   },
   {
@@ -235,10 +321,10 @@ export const INCIDENT_RECORDS: IncidentRecord[] = [
     "siteName": "BINONTOAN",
     "regional": "REGTSEL9",
     "incidentType": "DOWN",
-    "status": "CLOSED",
+    "status": "OPEN",
     "rfoCategory": "Power",
     "rfoDetail": "Termonitor saat ini sudah UP pasca Pengisian Token PLN",
-    "lastOnline": "",
+    "lastOnline": "2026-11-02 10:22:42",
     "isDuplicateLog": false
   },
   {
@@ -252,7 +338,9 @@ export const INCIDENT_RECORDS: IncidentRecord[] = [
     "status": "CLOSED",
     "rfoCategory": "Perangkat/Config",
     "rfoDetail": "Link sudah UP pasca Reconfig Mikrotik",
-    "lastOnline": "",
+    "lastOnline": "2026-10-22 09:08:35",
+    "closedAt": "2026-11-02 20:21:53",
+    "mttrHours": 275.22,
     "isDuplicateLog": false
   },
   {
@@ -266,7 +354,9 @@ export const INCIDENT_RECORDS: IncidentRecord[] = [
     "status": "CLOSED",
     "rfoCategory": "Monitoring/Auto-UP",
     "rfoDetail": "Saat ini layanan termonitor online",
-    "lastOnline": "",
+    "lastOnline": "2026-11-05 09:59:11",
+    "closedAt": "2026-11-05 21:38:00",
+    "mttrHours": 11.65,
     "isDuplicateLog": false
   },
   {
@@ -280,7 +370,9 @@ export const INCIDENT_RECORDS: IncidentRecord[] = [
     "status": "CLOSED",
     "rfoCategory": "Monitoring/Auto-UP",
     "rfoDetail": "Luang saat ini sudah termonitor online",
-    "lastOnline": "",
+    "lastOnline": "2026-10-22 09:15:47",
+    "closedAt": "2026-11-17 14:09:17",
+    "mttrHours": 628.89,
     "isDuplicateLog": false
   },
   {
@@ -294,7 +386,9 @@ export const INCIDENT_RECORDS: IncidentRecord[] = [
     "status": "CLOSED",
     "rfoCategory": "Monitoring/Auto-UP",
     "rfoDetail": "Starlink online normal",
-    "lastOnline": "",
+    "lastOnline": "2026-11-06 09:56:02",
+    "closedAt": "2026-11-07 08:10:26",
+    "mttrHours": 22.24,
     "isDuplicateLog": false
   },
   {
@@ -308,7 +402,9 @@ export const INCIDENT_RECORDS: IncidentRecord[] = [
     "status": "CLOSED",
     "rfoCategory": "Monitoring/Auto-UP",
     "rfoDetail": "Starlink termonitor online dan normal",
-    "lastOnline": "",
+    "lastOnline": "2026-11-03 11:15:24",
+    "closedAt": "2026-11-08 09:38:23",
+    "mttrHours": 118.38,
     "isDuplicateLog": false
   },
   {
@@ -322,7 +418,9 @@ export const INCIDENT_RECORDS: IncidentRecord[] = [
     "status": "CLOSED",
     "rfoCategory": "Monitoring/Auto-UP",
     "rfoDetail": "Saat ini starlink termonitor online dan normal",
-    "lastOnline": "",
+    "lastOnline": "2026-11-04 19:57:17",
+    "closedAt": "2026-11-11 20:35:53",
+    "mttrHours": 168.64,
     "isDuplicateLog": false
   },
   {
@@ -336,7 +434,9 @@ export const INCIDENT_RECORDS: IncidentRecord[] = [
     "status": "CLOSED",
     "rfoCategory": "Monitoring/Auto-UP",
     "rfoDetail": "Link starlink terpantau online",
-    "lastOnline": "",
+    "lastOnline": "2026-10-27 13:02:55",
+    "closedAt": "2026-11-06 14:15:05",
+    "mttrHours": 241.2,
     "isDuplicateLog": false
   },
   {
@@ -350,7 +450,9 @@ export const INCIDENT_RECORDS: IncidentRecord[] = [
     "status": "CLOSED",
     "rfoCategory": "Monitoring/Auto-UP",
     "rfoDetail": "Link starlink terpantau online",
-    "lastOnline": "",
+    "lastOnline": "2026-11-13 16:48:54",
+    "closedAt": "2026-11-13 20:43:15",
+    "mttrHours": 3.91,
     "isDuplicateLog": false
   },
   {
@@ -361,10 +463,10 @@ export const INCIDENT_RECORDS: IncidentRecord[] = [
     "siteName": "LONG LAYU",
     "regional": "REGTSEL8",
     "incidentType": "DOWN",
-    "status": "CLOSED",
+    "status": "OPEN",
     "rfoCategory": "Monitoring/Auto-UP",
     "rfoDetail": "Starlink termonitor online dan normal",
-    "lastOnline": "",
+    "lastOnline": "2026-11-13 16:44:26",
     "isDuplicateLog": false
   },
   {
@@ -378,7 +480,9 @@ export const INCIDENT_RECORDS: IncidentRecord[] = [
     "status": "CLOSED",
     "rfoCategory": "Perangkat/Config",
     "rfoDetail": "Action replace modul ZTE PU3000",
-    "lastOnline": "",
+    "lastOnline": "2026-10-27 09:07:50",
+    "closedAt": "2026-11-17 14:05:47",
+    "mttrHours": 508.97,
     "isDuplicateLog": false
   },
   {
@@ -392,7 +496,9 @@ export const INCIDENT_RECORDS: IncidentRecord[] = [
     "status": "CLOSED",
     "rfoCategory": "Power",
     "rfoDetail": "Offline karena power padam (Problem Power sisi IPT)",
-    "lastOnline": "",
+    "lastOnline": "2026-10-19 11:25:53",
+    "closedAt": "2026-11-17 14:08:13",
+    "mttrHours": 698.71,
     "isDuplicateLog": false
   },
   {
@@ -406,7 +512,9 @@ export const INCIDENT_RECORDS: IncidentRecord[] = [
     "status": "CLOSED",
     "rfoCategory": "Monitoring/Auto-UP",
     "rfoDetail": "Termonitor online",
-    "lastOnline": "",
+    "lastOnline": "2026-11-17 14:58:48",
+    "closedAt": "2026-11-19 10:03:22",
+    "mttrHours": 43.08,
     "isDuplicateLog": false
   },
   {
@@ -420,7 +528,9 @@ export const INCIDENT_RECORDS: IncidentRecord[] = [
     "status": "CLOSED",
     "rfoCategory": "Monitoring/Auto-UP",
     "rfoDetail": "Termonitor online",
-    "lastOnline": "",
+    "lastOnline": "2026-11-17 14:56:42",
+    "closedAt": "2026-11-20 10:18:37",
+    "mttrHours": 67.37,
     "isDuplicateLog": false
   },
   {
@@ -434,7 +544,9 @@ export const INCIDENT_RECORDS: IncidentRecord[] = [
     "status": "CLOSED",
     "rfoCategory": "Monitoring/Auto-UP",
     "rfoDetail": "Link sudah termonitor stabil",
-    "lastOnline": "",
+    "lastOnline": "2026-11-24 11:17:00",
+    "closedAt": "2026-11-25 09:26:00",
+    "mttrHours": 22.15,
     "isDuplicateLog": false
   },
   {
@@ -448,7 +560,9 @@ export const INCIDENT_RECORDS: IncidentRecord[] = [
     "status": "CLOSED",
     "rfoCategory": "Monitoring/Auto-UP",
     "rfoDetail": "Link sudah termonitor stabil",
-    "lastOnline": "",
+    "lastOnline": "2026-11-23 20:11:00",
+    "closedAt": "2026-11-26 06:46:00",
+    "mttrHours": 58.58,
     "isDuplicateLog": false
   },
   {
@@ -462,7 +576,9 @@ export const INCIDENT_RECORDS: IncidentRecord[] = [
     "status": "CLOSED",
     "rfoCategory": "Monitoring/Auto-UP",
     "rfoDetail": "Link sudah termonitor stabil",
-    "lastOnline": "",
+    "lastOnline": "2026-11-23 20:16:00",
+    "closedAt": "2026-11-26 06:45:00",
+    "mttrHours": 58.5,
     "isDuplicateLog": false
   },
   {
@@ -476,7 +592,9 @@ export const INCIDENT_RECORDS: IncidentRecord[] = [
     "status": "CLOSED",
     "rfoCategory": "Monitoring/Auto-UP",
     "rfoDetail": "KIT termonitor online",
-    "lastOnline": "",
+    "lastOnline": "2026-11-24 08:50:00",
+    "closedAt": "2026-11-26 12:25:00",
+    "mttrHours": 51.58,
     "isDuplicateLog": false
   },
   {
@@ -490,7 +608,9 @@ export const INCIDENT_RECORDS: IncidentRecord[] = [
     "status": "CLOSED",
     "rfoCategory": "Monitoring/Auto-UP",
     "rfoDetail": "Starlink termonitor online dan normal",
-    "lastOnline": "",
+    "lastOnline": "2026-11-02 10:16:00",
+    "closedAt": "2026-11-30 07:30:00",
+    "mttrHours": 669.24,
     "isDuplicateLog": false
   },
   {
@@ -504,7 +624,9 @@ export const INCIDENT_RECORDS: IncidentRecord[] = [
     "status": "CLOSED",
     "rfoCategory": "Monitoring/Auto-UP",
     "rfoDetail": "Termonitor starlink online dan normal",
-    "lastOnline": "",
+    "lastOnline": "2026-11-24 09:33:00",
+    "closedAt": "2026-11-30 07:23:00",
+    "mttrHours": 141.83,
     "isDuplicateLog": false
   },
   {
@@ -518,7 +640,9 @@ export const INCIDENT_RECORDS: IncidentRecord[] = [
     "status": "CLOSED",
     "rfoCategory": "No Action",
     "rfoDetail": "Belum ada Action perbaikan di sisi Telkom",
-    "lastOnline": "",
+    "lastOnline": "2026-12-01 09:12:00",
+    "closedAt": "2026-12-01 13:40:00",
+    "mttrHours": 4.48,
     "isDuplicateLog": false
   },
   {
@@ -532,7 +656,9 @@ export const INCIDENT_RECORDS: IncidentRecord[] = [
     "status": "CLOSED",
     "rfoCategory": "No Action",
     "rfoDetail": "No Action",
-    "lastOnline": "",
+    "lastOnline": "2026-11-24 11:11:00",
+    "closedAt": "2026-11-26 06:43:00",
+    "mttrHours": 43.53,
     "isDuplicateLog": false
   },
   {
@@ -546,7 +672,9 @@ export const INCIDENT_RECORDS: IncidentRecord[] = [
     "status": "CLOSED",
     "rfoCategory": "No Action",
     "rfoDetail": "No Action",
-    "lastOnline": "",
+    "lastOnline": "2026-11-24 11:23:00",
+    "closedAt": "2026-11-25 17:10:00",
+    "mttrHours": 29.78,
     "isDuplicateLog": false
   },
   {
@@ -560,7 +688,9 @@ export const INCIDENT_RECORDS: IncidentRecord[] = [
     "status": "CLOSED",
     "rfoCategory": "No Action",
     "rfoDetail": "No Action",
-    "lastOnline": "",
+    "lastOnline": "2026-11-24 11:21:00",
+    "closedAt": "2026-11-26 06:50:00",
+    "mttrHours": 43.5,
     "isDuplicateLog": false
   },
   {
@@ -574,7 +704,9 @@ export const INCIDENT_RECORDS: IncidentRecord[] = [
     "status": "CLOSED",
     "rfoCategory": "No Action",
     "rfoDetail": "No Action",
-    "lastOnline": "",
+    "lastOnline": "2026-11-23 15:29:00",
+    "closedAt": "2026-12-04 10:20:00",
+    "mttrHours": 258.86,
     "isDuplicateLog": false
   },
   {
@@ -588,7 +720,9 @@ export const INCIDENT_RECORDS: IncidentRecord[] = [
     "status": "CLOSED",
     "rfoCategory": "Monitoring/Auto-UP",
     "rfoDetail": "Starlink termonitor online dan normal",
-    "lastOnline": "",
+    "lastOnline": "2026-12-09 12:55:00",
+    "closedAt": "2026-12-13 08:55:00",
+    "mttrHours": 92,
     "isDuplicateLog": false
   },
   {
@@ -602,7 +736,9 @@ export const INCIDENT_RECORDS: IncidentRecord[] = [
     "status": "CLOSED",
     "rfoCategory": "Monitoring/Auto-UP",
     "rfoDetail": "Starlink termonitor online dan normal",
-    "lastOnline": "",
+    "lastOnline": "2026-12-10 09:18:00",
+    "closedAt": "2026-12-14 09:50:00",
+    "mttrHours": 96.53,
     "isDuplicateLog": false
   },
   {
@@ -616,7 +752,9 @@ export const INCIDENT_RECORDS: IncidentRecord[] = [
     "status": "CLOSED",
     "rfoCategory": "Monitoring/Auto-UP",
     "rfoDetail": "Starlink online dan normal",
-    "lastOnline": "",
+    "lastOnline": "2026-11-24 10:09:00",
+    "closedAt": "2026-12-13 08:35:00",
+    "mttrHours": 454.44,
     "isDuplicateLog": false
   },
   {
@@ -630,7 +768,9 @@ export const INCIDENT_RECORDS: IncidentRecord[] = [
     "status": "CLOSED",
     "rfoCategory": "Monitoring/Auto-UP",
     "rfoDetail": "Starlink termonitor online dan normal",
-    "lastOnline": "",
+    "lastOnline": "2026-12-09 09:25:00",
+    "closedAt": "2026-12-14 09:01:00",
+    "mttrHours": 119.59,
     "isDuplicateLog": false
   },
   {
@@ -644,7 +784,9 @@ export const INCIDENT_RECORDS: IncidentRecord[] = [
     "status": "CLOSED",
     "rfoCategory": "Monitoring/Auto-UP",
     "rfoDetail": "KIT online dan ada trafik",
-    "lastOnline": "",
+    "lastOnline": "2026-12-17 08:50:00",
+    "closedAt": "2026-12-21 11:32:00",
+    "mttrHours": 98.71,
     "isDuplicateLog": false
   },
   {
@@ -658,7 +800,9 @@ export const INCIDENT_RECORDS: IncidentRecord[] = [
     "status": "CLOSED",
     "rfoCategory": "Monitoring/Auto-UP",
     "rfoDetail": "KIT online dan ada trafik",
-    "lastOnline": "",
+    "lastOnline": "2026-12-17 08:48:00",
+    "closedAt": "2026-12-21 09:09:00",
+    "mttrHours": 96.35,
     "isDuplicateLog": false
   },
   {
@@ -672,7 +816,9 @@ export const INCIDENT_RECORDS: IncidentRecord[] = [
     "status": "CLOSED",
     "rfoCategory": "Monitoring/Auto-UP",
     "rfoDetail": "Closed (Log CNQ Quality - Tanpa RFO)",
-    "lastOnline": "",
+    "lastOnline": "2026-12-02 09:16:00",
+    "closedAt": "2026-12-04 10:02:00",
+    "mttrHours": 48.77,
     "isDuplicateLog": false
   },
   {
@@ -686,7 +832,9 @@ export const INCIDENT_RECORDS: IncidentRecord[] = [
     "status": "CLOSED",
     "rfoCategory": "Monitoring/Auto-UP",
     "rfoDetail": "Closed (Log CNQ Quality - Tanpa RFO)",
-    "lastOnline": "",
+    "lastOnline": "2026-12-02 09:20:00",
+    "closedAt": "2026-12-04 10:04:00",
+    "mttrHours": 48.73,
     "isDuplicateLog": false
   },
   {
@@ -700,7 +848,9 @@ export const INCIDENT_RECORDS: IncidentRecord[] = [
     "status": "CLOSED",
     "rfoCategory": "Monitoring/Auto-UP",
     "rfoDetail": "Closed (Log CNQ Quality - Tanpa RFO)",
-    "lastOnline": "",
+    "lastOnline": "2026-12-02 09:23:00",
+    "closedAt": "2026-12-04 09:55:00",
+    "mttrHours": 48.54,
     "isDuplicateLog": false
   },
   {
@@ -714,7 +864,9 @@ export const INCIDENT_RECORDS: IncidentRecord[] = [
     "status": "CLOSED",
     "rfoCategory": "Monitoring/Auto-UP",
     "rfoDetail": "Closed (Log CNQ Quality - Tanpa RFO)",
-    "lastOnline": "",
+    "lastOnline": "2026-11-27 11:36:00",
+    "closedAt": "2026-12-09 05:05:00",
+    "mttrHours": 281.49,
     "isDuplicateLog": false
   },
   {
@@ -728,7 +880,9 @@ export const INCIDENT_RECORDS: IncidentRecord[] = [
     "status": "CLOSED",
     "rfoCategory": "Monitoring/Auto-UP",
     "rfoDetail": "Closed (Log CNQ Quality - Tanpa RFO)",
-    "lastOnline": "",
+    "lastOnline": "2026-11-27 11:37:00",
+    "closedAt": "2026-12-21 14:36:00",
+    "mttrHours": 578.97,
     "isDuplicateLog": false
   },
   {
@@ -742,7 +896,9 @@ export const INCIDENT_RECORDS: IncidentRecord[] = [
     "status": "CLOSED",
     "rfoCategory": "Monitoring/Auto-UP",
     "rfoDetail": "Closed (Log CNQ Quality - Tanpa RFO)",
-    "lastOnline": "",
+    "lastOnline": "2026-11-23 20:14:00",
+    "closedAt": "2026-11-30 09:39:00",
+    "mttrHours": 157.42,
     "isDuplicateLog": false
   },
   {
@@ -756,7 +912,9 @@ export const INCIDENT_RECORDS: IncidentRecord[] = [
     "status": "CLOSED",
     "rfoCategory": "Monitoring/Auto-UP",
     "rfoDetail": "Closed (Log CNQ Quality - Tanpa RFO)",
-    "lastOnline": "",
+    "lastOnline": "2026-12-02 09:46:00",
+    "closedAt": "2026-12-08 10:48:00",
+    "mttrHours": 145.03,
     "isDuplicateLog": false
   },
   {
@@ -770,7 +928,9 @@ export const INCIDENT_RECORDS: IncidentRecord[] = [
     "status": "CLOSED",
     "rfoCategory": "Monitoring/Auto-UP",
     "rfoDetail": "Closed - No Impact Service (Tanpa RFO)",
-    "lastOnline": "",
+    "lastOnline": "2026-12-14 09:45:00",
+    "closedAt": "2026-12-15 17:01:00",
+    "mttrHours": 31.28,
     "isDuplicateLog": false
   }
 ];

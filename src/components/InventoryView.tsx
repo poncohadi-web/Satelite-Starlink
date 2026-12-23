@@ -96,10 +96,10 @@ export function InventoryView({ dataset, onSelectBilling }: InventoryViewProps) 
       {/* Header */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="font-display text-2xl font-semibold tracking-tight text-slate-900">
+          <h1 className="font-display text-2xl font-semibold tracking-tight text-slate-900 dark:text-slate-100">
             Master Data Site CNOP
           </h1>
-          <p className="mt-1 text-sm text-slate-700 tabular-nums">
+          <p className="mt-1 text-sm text-slate-700 dark:text-slate-300 tabular-nums">
             Menampilkan {filteredRows.length} dari {dataset.enrichedBillingSites.length} Master Site ·{' '}
             {dataset.uniqueBillingSiteIdCount} Site ID unik · {dataset.matchedSites.length} site memiliki riwayat tiket
           </p>
@@ -110,7 +110,7 @@ export function InventoryView({ dataset, onSelectBilling }: InventoryViewProps) 
             <button
               type="button"
               onClick={resetFilters}
-              className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-md border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
+              className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-md border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
             >
               <RotateCcw className="h-3.5 w-3.5" />
               Reset Filter
@@ -128,7 +128,7 @@ export function InventoryView({ dataset, onSelectBilling }: InventoryViewProps) 
       </div>
 
       {/* Filters */}
-      <div className="rounded-lg border border-slate-200/90 bg-white/90 backdrop-blur-sm p-4 space-y-3">
+      <div className="rounded-lg border border-slate-200/90 bg-white/90 backdrop-blur-sm p-4 space-y-3 dark:border-slate-700/80 dark:bg-slate-900/85">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
           <div className="relative flex-1 min-w-0">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
@@ -137,12 +137,12 @@ export function InventoryView({ dataset, onSelectBilling }: InventoryViewProps) 
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Cari Site ID, nama site, far end hub, atau provider..."
-              className="w-full rounded-md border border-slate-300 bg-white py-2 pl-9 pr-3 text-xs text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:outline-none"
+              className="w-full rounded-md border border-slate-300 bg-white py-2 pl-9 pr-3 text-xs text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-sky-500"
             />
           </div>
 
           <div
-            className="inline-flex items-center rounded-md border border-slate-200 bg-slate-100/80 p-0.5 self-start"
+            className="inline-flex items-center rounded-md border border-slate-200 bg-slate-100/80 p-0.5 self-start dark:border-slate-700 dark:bg-slate-800/80"
             role="group"
             aria-label="Filter aktivitas site"
           >
@@ -160,8 +160,8 @@ export function InventoryView({ dataset, onSelectBilling }: InventoryViewProps) 
                 onClick={() => setActivityFilter(val)}
                 className={`whitespace-nowrap shrink-0 rounded px-2.5 py-1.5 text-xs font-medium transition-colors ${
                   activityFilter === val
-                    ? 'bg-white text-slate-900 shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
+                    ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-700 dark:text-white'
+                    : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100'
                 }`}
               >
                 {label}
@@ -175,7 +175,7 @@ export function InventoryView({ dataset, onSelectBilling }: InventoryViewProps) 
             value={provider}
             onChange={(e) => setProvider(e.target.value)}
             aria-label="Filter Provider"
-            className="rounded-md border border-slate-200 bg-white px-2.5 py-2 text-xs text-slate-800 focus:border-blue-600 focus:outline-none"
+            className="rounded-md border border-slate-200 bg-white px-2.5 py-2 text-xs text-slate-800 focus:border-blue-600 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:border-sky-500"
           >
             <option value="ALL">Semua Provider</option>
             {inventoryStats.providers.map((p) => (
@@ -189,7 +189,7 @@ export function InventoryView({ dataset, onSelectBilling }: InventoryViewProps) 
             value={region}
             onChange={(e) => setRegion(e.target.value)}
             aria-label="Filter Region CNOP"
-            className="rounded-md border border-slate-200 bg-white px-2.5 py-2 text-xs text-slate-800 focus:border-blue-600 focus:outline-none"
+            className="rounded-md border border-slate-200 bg-white px-2.5 py-2 text-xs text-slate-800 focus:border-blue-600 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:border-sky-500"
           >
             <option value="ALL">Semua Region CNOP</option>
             {inventoryStats.regions.map((r) => (
@@ -203,7 +203,7 @@ export function InventoryView({ dataset, onSelectBilling }: InventoryViewProps) 
             value={hub}
             onChange={(e) => setHub(e.target.value)}
             aria-label="Filter Far End Hub"
-            className="rounded-md border border-slate-200 bg-white px-2.5 py-2 text-xs text-slate-800 focus:border-blue-600 focus:outline-none"
+            className="rounded-md border border-slate-200 bg-white px-2.5 py-2 text-xs text-slate-800 focus:border-blue-600 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:border-sky-500"
           >
             <option value="ALL">Semua Far End Hub</option>
             {inventoryStats.hubs.map((h) => (
@@ -213,12 +213,12 @@ export function InventoryView({ dataset, onSelectBilling }: InventoryViewProps) 
             ))}
           </select>
 
-          <label className="inline-flex items-center gap-2 px-2 py-1.5 text-xs text-slate-600 cursor-pointer select-none">
+          <label className="inline-flex items-center gap-2 px-2 py-1.5 text-xs text-slate-600 dark:text-slate-300 cursor-pointer select-none">
             <input
               type="checkbox"
               checked={includeSummaryRow}
               onChange={(e) => setIncludeSummaryRow(e.target.checked)}
-              className="h-3.5 w-3.5 rounded border-slate-300 text-blue-600 focus:ring-blue-600"
+              className="h-3.5 w-3.5 rounded border-slate-300 text-blue-600 focus:ring-blue-600 dark:border-slate-600 dark:bg-slate-800"
             />
             Tampilkan baris #0 (&ldquo;All&rdquo;)
           </label>
@@ -226,16 +226,16 @@ export function InventoryView({ dataset, onSelectBilling }: InventoryViewProps) 
       </div>
 
       {/* Table */}
-      <div className="rounded-lg border border-slate-200/90 bg-white/90 backdrop-blur-sm overflow-hidden">
+      <div className="rounded-lg border border-slate-200/90 bg-white/90 backdrop-blur-sm overflow-hidden dark:border-slate-700/80 dark:bg-slate-900/85">
         <div className="table-scroll overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead>
-              <tr className="border-b border-slate-200 bg-slate-50/70 text-[11px] font-semibold text-slate-600">
+              <tr className="border-b border-slate-200 bg-slate-50/70 text-[11px] font-semibold text-slate-600 dark:border-slate-700 dark:bg-slate-800/70 dark:text-slate-300">
                 <th className="px-4 py-2.5 w-14">
                   <button
                     type="button"
                     onClick={() => toggleSort('no')}
-                    className="inline-flex items-center gap-1 hover:text-slate-900"
+                    className="inline-flex items-center gap-1 hover:text-slate-900 dark:hover:text-white"
                   >
                     No
                     <ArrowUpDown className="h-3 w-3" />
@@ -245,7 +245,7 @@ export function InventoryView({ dataset, onSelectBilling }: InventoryViewProps) 
                   <button
                     type="button"
                     onClick={() => toggleSort('provider')}
-                    className="inline-flex items-center gap-1 hover:text-slate-900"
+                    className="inline-flex items-center gap-1 hover:text-slate-900 dark:hover:text-white"
                   >
                     Provider
                     <ArrowUpDown className="h-3 w-3" />
@@ -255,7 +255,7 @@ export function InventoryView({ dataset, onSelectBilling }: InventoryViewProps) 
                   <button
                     type="button"
                     onClick={() => toggleSort('region')}
-                    className="inline-flex items-center gap-1 hover:text-slate-900"
+                    className="inline-flex items-center gap-1 hover:text-slate-900 dark:hover:text-white"
                   >
                     Region CNOP
                     <ArrowUpDown className="h-3 w-3" />
@@ -265,7 +265,7 @@ export function InventoryView({ dataset, onSelectBilling }: InventoryViewProps) 
                   <button
                     type="button"
                     onClick={() => toggleSort('siteId')}
-                    className="inline-flex items-center gap-1 hover:text-slate-900"
+                    className="inline-flex items-center gap-1 hover:text-slate-900 dark:hover:text-white"
                   >
                     Site ID
                     <ArrowUpDown className="h-3 w-3" />
@@ -275,7 +275,7 @@ export function InventoryView({ dataset, onSelectBilling }: InventoryViewProps) 
                   <button
                     type="button"
                     onClick={() => toggleSort('siteName')}
-                    className="inline-flex items-center gap-1 hover:text-slate-900"
+                    className="inline-flex items-center gap-1 hover:text-slate-900 dark:hover:text-white"
                   >
                     Nama Site
                     <ArrowUpDown className="h-3 w-3" />
@@ -285,7 +285,7 @@ export function InventoryView({ dataset, onSelectBilling }: InventoryViewProps) 
                   <button
                     type="button"
                     onClick={() => toggleSort('farSiteHub')}
-                    className="inline-flex items-center gap-1 hover:text-slate-900"
+                    className="inline-flex items-center gap-1 hover:text-slate-900 dark:hover:text-white"
                   >
                     Far End Hub
                     <ArrowUpDown className="h-3 w-3" />
@@ -295,7 +295,7 @@ export function InventoryView({ dataset, onSelectBilling }: InventoryViewProps) 
                   <button
                     type="button"
                     onClick={() => toggleSort('incidentCount')}
-                    className="inline-flex items-center gap-1 hover:text-slate-900"
+                    className="inline-flex items-center gap-1 hover:text-slate-900 dark:hover:text-white"
                   >
                     Riwayat Tiket
                     <ArrowUpDown className="h-3 w-3" />
@@ -304,9 +304,9 @@ export function InventoryView({ dataset, onSelectBilling }: InventoryViewProps) 
                 <th className="px-4 py-2.5">Kondisi Saat Ini</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
               {includeSummaryRow && (
-                <tr className="bg-slate-50/90 text-slate-500">
+                <tr className="bg-slate-50/90 text-slate-500 dark:bg-slate-800/50 dark:text-slate-400">
                   <td className="px-4 py-2.5 font-mono tabular-nums">{BILLING_SUMMARY_ROW.no}</td>
                   <td className="px-3 py-2.5">{BILLING_SUMMARY_ROW.provider}</td>
                   <td className="px-3 py-2.5">{BILLING_SUMMARY_ROW.region}</td>
@@ -320,13 +320,13 @@ export function InventoryView({ dataset, onSelectBilling }: InventoryViewProps) 
               {filteredRows.length === 0 ? (
                 <tr>
                   <td colSpan={8} className="px-6 py-12 text-center">
-                    <p className="text-sm font-medium text-slate-900">
+                    <p className="text-sm font-medium text-slate-900 dark:text-slate-100">
                       Tidak ada Master Site yang cocok dengan filter
                     </p>
                     <button
                       type="button"
                       onClick={resetFilters}
-                      className="mt-3 inline-flex items-center gap-1.5 rounded-md bg-slate-900 px-3.5 py-2 text-xs font-medium text-white hover:bg-slate-800"
+                      className="mt-3 inline-flex items-center gap-1.5 rounded-md bg-slate-900 px-3.5 py-2 text-xs font-medium text-white hover:bg-slate-800 dark:bg-sky-600 dark:hover:bg-sky-500"
                     >
                       <RotateCcw className="h-3.5 w-3.5" />
                       Reset Filter
@@ -344,53 +344,53 @@ export function InventoryView({ dataset, onSelectBilling }: InventoryViewProps) 
                     <tr
                       key={row.no}
                       onClick={() => onSelectBilling(row)}
-                      className={`cursor-pointer transition-colors hover:bg-slate-50 ${
-                        row.isBlankSiteId ? 'bg-amber-50/35' : ''
+                      className={`cursor-pointer transition-colors hover:bg-slate-50 dark:hover:bg-slate-800/60 ${
+                        row.isBlankSiteId ? 'bg-amber-50/35 dark:bg-amber-950/25' : ''
                       }`}
                     >
-                      <td className="px-4 py-2.5 font-mono tabular-nums text-slate-500">
+                      <td className="px-4 py-2.5 font-mono tabular-nums text-slate-500 dark:text-slate-400">
                         {row.no}
                       </td>
-                      <td className="px-3 py-2.5 whitespace-nowrap text-slate-700">
+                      <td className="px-3 py-2.5 whitespace-nowrap text-slate-700 dark:text-slate-300">
                         {row.provider}
                       </td>
-                      <td className="px-3 py-2.5 whitespace-nowrap text-slate-700">
+                      <td className="px-3 py-2.5 whitespace-nowrap text-slate-700 dark:text-slate-300">
                         {row.region}
                       </td>
-                      <td className="px-3 py-2.5 font-mono font-medium whitespace-nowrap text-slate-900">
-                        {row.siteId || <span className="text-amber-700">—</span>}
+                      <td className="px-3 py-2.5 font-mono font-medium whitespace-nowrap text-slate-900 dark:text-slate-100">
+                        {row.siteId || <span className="text-amber-700 dark:text-amber-400">—</span>}
                       </td>
-                      <td className="px-3 py-2.5 text-slate-800 whitespace-nowrap">
+                      <td className="px-3 py-2.5 text-slate-800 dark:text-slate-200 whitespace-nowrap">
                         {row.siteName}
                       </td>
-                      <td className="px-3 py-2.5 whitespace-nowrap text-slate-600">
+                      <td className="px-3 py-2.5 whitespace-nowrap text-slate-600 dark:text-slate-300">
                         {row.farSiteHub}
                         {row.farSiteId ? (
-                          <span className="ml-1 font-mono text-[11px] text-slate-400">
+                          <span className="ml-1 font-mono text-[11px] text-slate-400 dark:text-slate-500">
                             {row.farSiteId}
                           </span>
                         ) : null}
                       </td>
                       <td
                         className={`px-4 py-2.5 text-right font-mono tabular-nums whitespace-nowrap ${
-                          row.incidentCount > 0 ? 'font-semibold text-blue-700' : 'text-slate-400'
+                          row.incidentCount > 0 ? 'font-semibold text-blue-700 dark:text-sky-400' : 'text-slate-400 dark:text-slate-500'
                         }`}
                       >
                         {row.incidentCount > 0 ? `${row.incidentCount} log` : '0'}
                       </td>
                       <td className="px-4 py-2.5 whitespace-nowrap">
                         {row.openIncidentCount > 0 ? (
-                          <span className="font-semibold text-red-700">
+                          <span className="font-semibold text-red-700 dark:text-red-400">
                             Gangguan ({row.openIncidentCount} OPEN)
                           </span>
                         ) : notes.length > 0 ? (
-                          <span className="text-[11px] text-amber-800">
+                          <span className="text-[11px] text-amber-800 dark:text-amber-400">
                             {notes.join(' · ')}
                           </span>
                         ) : row.incidentCount > 0 ? (
-                          <span className="text-emerald-700 font-medium">Pulih / Normal</span>
+                          <span className="text-emerald-700 dark:text-emerald-400 font-medium">Pulih / Normal</span>
                         ) : (
-                          <span className="text-slate-500">Normal</span>
+                          <span className="text-slate-500 dark:text-slate-400">Normal</span>
                         )}
                       </td>
                     </tr>
