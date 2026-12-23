@@ -321,10 +321,12 @@ export const INCIDENT_RECORDS: IncidentRecord[] = [
     "siteName": "BINONTOAN",
     "regional": "REGTSEL9",
     "incidentType": "DOWN",
-    "status": "OPEN",
+    "status": "CLOSED",
     "rfoCategory": "Power",
     "rfoDetail": "Termonitor saat ini sudah UP pasca Pengisian Token PLN",
     "lastOnline": "2026-11-02 10:22:42",
+    "closedAt": "2026-11-03 09:34:18",
+    "mttrHours": 23.19,
     "isDuplicateLog": false
   },
   {

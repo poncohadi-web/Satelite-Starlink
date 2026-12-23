@@ -186,25 +186,6 @@ export function OverviewView({
           type="button"
           onClick={() =>
             onNavigateIncidents({
-              status: 'ALL',
-              duplicateMode: 'ALL',
-            })
-          }
-          className="group relative flex flex-col items-center justify-center rounded-lg border border-slate-200/90 dark:border-slate-700/80 bg-white/90 dark:bg-slate-900/85 backdrop-blur-sm px-4 py-5 text-center transition-colors hover:border-slate-300 dark:hover:border-slate-600 focus-visible:outline-2 focus-visible:outline-blue-600"
-        >
-          <ArrowUpRight className="absolute right-3 top-3 h-3.5 w-3.5 text-slate-400 dark:text-slate-500 group-hover:text-slate-700 dark:group-hover:text-slate-200" />
-          <div className="text-xs font-semibold tracking-wide text-slate-500 dark:text-slate-400">
-            TOTAL TIKET
-          </div>
-          <div className="mt-2 font-mono text-2xl font-semibold tabular-nums text-slate-900 dark:text-slate-100">
-            {summaryTotals.total}
-          </div>
-        </button>
-
-        <button
-          type="button"
-          onClick={() =>
-            onNavigateIncidents({
               status: 'OPEN',
               duplicateMode: 'ALL',
             })
@@ -236,6 +217,25 @@ export function OverviewView({
           </div>
           <div className="mt-2 font-mono text-2xl font-semibold tabular-nums text-emerald-700 dark:text-emerald-400">
             {summaryTotals.closed}
+          </div>
+        </button>
+
+        <button
+          type="button"
+          onClick={() =>
+            onNavigateIncidents({
+              status: 'ALL',
+              duplicateMode: 'ALL',
+            })
+          }
+          className="group relative flex flex-col items-center justify-center rounded-lg border border-slate-200/90 dark:border-slate-700/80 bg-white/90 dark:bg-slate-900/85 backdrop-blur-sm px-4 py-5 text-center transition-colors hover:border-slate-300 dark:hover:border-slate-600 focus-visible:outline-2 focus-visible:outline-blue-600"
+        >
+          <ArrowUpRight className="absolute right-3 top-3 h-3.5 w-3.5 text-slate-400 dark:text-slate-500 group-hover:text-slate-700 dark:group-hover:text-slate-200" />
+          <div className="text-xs font-semibold tracking-wide text-slate-500 dark:text-slate-400">
+            TOTAL TIKET
+          </div>
+          <div className="mt-2 font-mono text-2xl font-semibold tabular-nums text-slate-900 dark:text-slate-100">
+            {summaryTotals.total}
           </div>
         </button>
 
