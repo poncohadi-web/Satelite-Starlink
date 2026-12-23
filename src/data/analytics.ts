@@ -5,18 +5,61 @@ import type {
   EnrichedBillingSite,
   IncidentRecord,
   SiteAuditSummary,
+  TicketClosureOverride,
 } from '../types';
 
 function normalizeName(value: string): string {
   return value.toLowerCase().replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim();
 }
 
-export function buildCrossReferenceData() {
+export function formatTimestampLocal(date: Date): string {
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(
+    date.getHours()
+  )}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
+}
+
+export function parseLocalTimestamp(value: string): Date | null {
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+  const normalized = trimmed.includes('T') ? trimmed : trimmed.replace(' ', 'T');
+  const d = new Date(normalized);
+  return Number.isNaN(d.getTime()) ? null : d;
+}
+
+export function computeMttrHours(lastOnline: string, closedAt: string): number | null {
+  const start = parseLocalTimestamp(lastOnline);
+  const end = parseLocalTimestamp(closedAt);
+  if (!start || !end) return null;
+  const diffHours = (end.getTime() - start.getTime()) / (1000 * 60 * 60);
+  if (diffHours < 0) return null;
+  return Math.round(diffHours * 100) / 100;
+}
+
+export function buildCrossReferenceData(
+  overrides: Record<number, TicketClosureOverride> = {},
+  customIncidents?: IncidentRecord[] | null,
+  customBillingSites?: BillingSiteRecord[] | null
+) {
+  const sourceIncidents = customIncidents ?? INCIDENT_RECORDS;
+  const sourceBillingSites = customBillingSites ?? BILLING_SITES;
+
+  const mergedIncidents: IncidentRecord[] = sourceIncidents.map((inc) => {
+    const ov = overrides[inc.id];
+    if (!ov) return inc;
+    return {
+      ...inc,
+      status: ov.status,
+      closedAt: ov.closedAt,
+      mttrHours: ov.mttrHours,
+    };
+  });
+
   // Index billing sites by Site ID
   const billingBySiteId = new Map<string, BillingSiteRecord[]>();
   const siteIdCounts = new Map<string, number>();
 
-  for (const site of BILLING_SITES) {
+  for (const site of sourceBillingSites) {
     if (site.siteId) {
       siteIdCounts.set(site.siteId, (siteIdCounts.get(site.siteId) ?? 0) + 1);
       const list = billingBySiteId.get(site.siteId) ?? [];
@@ -29,7 +72,7 @@ export function buildCrossReferenceData() {
   const incidentsByTicket = new Map<string, IncidentRecord[]>();
   const incidentsBySite = new Map<string, IncidentRecord[]>();
 
-  for (const inc of INCIDENT_RECORDS) {
+  for (const inc of mergedIncidents) {
     const tList = incidentsByTicket.get(inc.ticketNumber) ?? [];
     tList.push(inc);
     incidentsByTicket.set(inc.ticketNumber, tList);
@@ -48,7 +91,7 @@ export function buildCrossReferenceData() {
     }
   }
 
-  const enrichedIncidents: CrossReferencedIncident[] = INCIDENT_RECORDS.map((inc) => {
+  const enrichedIncidents: CrossReferencedIncident[] = mergedIncidents.map((inc) => {
     const billingMatches = billingBySiteId.get(inc.siteId) ?? [];
     const primaryBilling = billingMatches[0] ?? null;
     const isMatchedInBilling = billingMatches.length > 0;
@@ -74,7 +117,7 @@ export function buildCrossReferenceData() {
     };
   });
 
-  const enrichedBillingSites: EnrichedBillingSite[] = BILLING_SITES.map((site) => {
+  const enrichedBillingSites: EnrichedBillingSite[] = sourceBillingSites.map((site) => {
     const isBlankSiteId = site.siteId === '';
     const isDuplicateSiteId = !isBlankSiteId && (siteIdCounts.get(site.siteId) ?? 0) > 1;
     const siteIncidents = isBlankSiteId ? [] : incidentsBySite.get(site.siteId) ?? [];
@@ -309,6 +352,8 @@ export function buildCrossReferenceData() {
   };
 }
 
+export type DatasetBundle = ReturnType<typeof buildCrossReferenceData>;
+
 export const DATASET = buildCrossReferenceData();
 
 export function computeFilteredStats(rows: CrossReferencedIncident[]) {
@@ -364,7 +409,7 @@ export function computeFilteredStats(rows: CrossReferencedIncident[]) {
   };
 }
 
-export function computeInventoryStats() {
+export function computeInventoryStats(dataset: DatasetBundle = DATASET) {
   const providerMap = new Map<string, { provider: string; sites: number; incidentSites: number; totalLogs: number }>();
   const regionMap = new Map<string, { region: string; sites: number; incidentSites: number; totalLogs: number }>();
   const hubMap = new Map<string, { hub: string; sites: number; incidentSites: number; totalLogs: number }>();
@@ -373,7 +418,7 @@ export function computeInventoryStats() {
   const seenRegionSite = new Set<string>();
   const seenHubSite = new Set<string>();
 
-  for (const s of DATASET.enrichedBillingSites) {
+  for (const s of dataset.enrichedBillingSites) {
     // Provider
     const p = providerMap.get(s.provider) ?? { provider: s.provider, sites: 0, incidentSites: 0, totalLogs: 0 };
     p.sites += 1;
@@ -453,6 +498,8 @@ export function exportIncidentsCsv(rows: CrossReferencedIncident[], filename = '
     'RFO Category',
     'RFO Detail',
     'Last Online',
+    'Waktu Close (Tgl & Jam)',
+    'Durasi MTTR (Jam)',
     'Is Duplicate Log',
     'Billing Matched',
     'Billing Row No',
@@ -475,6 +522,8 @@ export function exportIncidentsCsv(rows: CrossReferencedIncident[], filename = '
     r.rfoCategory,
     r.rfoDetail,
     r.lastOnline,
+    r.closedAt ?? '',
+    r.mttrHours !== null && r.mttrHours !== undefined ? r.mttrHours : '',
     r.isDuplicateLog ? 'TRUE' : 'FALSE',
     r.isMatchedInBilling || r.isRegionFallbackMapped ? 'YES' : 'NO',
     r.primaryBilling?.no ?? '',

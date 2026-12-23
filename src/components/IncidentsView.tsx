@@ -1,33 +1,45 @@
 import { useMemo, useState } from 'react';
-import { ArrowUpDown, Download, RotateCcw, Search } from 'lucide-react';
+import { ArrowUpDown, Check, Download, RotateCcw, Search } from 'lucide-react';
 import {
-  DATASET,
   INCIDENT_TYPES,
   REGIONALS,
   computeInventoryStats,
   exportIncidentsCsv,
+  type DatasetBundle,
 } from '../data/analytics';
 import type { CrossReferencedIncident, IncidentFilterState } from '../types';
 
 interface IncidentsViewProps {
+  dataset: DatasetBundle;
   filters: IncidentFilterState;
   onUpdateFilters: (next: Partial<IncidentFilterState>) => void;
   onResetFilters: () => void;
   onSelectIncident: (item: CrossReferencedIncident) => void;
+  onCloseTicket: (id: number) => void;
 }
 
-type SortKey = 'id' | 'ticketNumber' | 'siteId' | 'status' | 'regional' | 'rfoCategory';
+type SortKey =
+  | 'id'
+  | 'ticketNumber'
+  | 'siteId'
+  | 'status'
+  | 'regional'
+  | 'rfoCategory'
+  | 'closedAt'
+  | 'mttrHours';
 
 export function IncidentsView({
+  dataset,
   filters,
   onUpdateFilters,
   onResetFilters,
   onSelectIncident,
+  onCloseTicket,
 }: IncidentsViewProps) {
   const [sortKey, setSortKey] = useState<SortKey>('id');
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc');
 
-  const inventoryStats = useMemo(() => computeInventoryStats(), []);
+  const inventoryStats = useMemo(() => computeInventoryStats(dataset), [dataset]);
   const cnopRegionOptions = useMemo(
     () => [...inventoryStats.regions.map((r) => r.region), 'Unmatched'],
     [inventoryStats]
@@ -45,7 +57,7 @@ export function IncidentsView({
   const filteredRows = useMemo(() => {
     const q = filters.search.trim().toLowerCase();
 
-    const rows = DATASET.enrichedIncidents.filter((row) => {
+    const rows = dataset.enrichedIncidents.filter((row) => {
       if (filters.status !== 'ALL' && row.status !== filters.status) return false;
       if (filters.rfoCategory !== 'ALL' && row.rfoCategory !== filters.rfoCategory) return false;
       if (filters.incidentType !== 'ALL' && row.incidentType !== filters.incidentType) return false;
@@ -84,9 +96,17 @@ export function IncidentsView({
     return rows.sort((a, b) => {
       const mul = sortDir === 'asc' ? 1 : -1;
       if (sortKey === 'id') return (a.id - b.id) * mul;
+      if (sortKey === 'mttrHours') {
+        const av = typeof a.mttrHours === 'number' ? a.mttrHours : -1;
+        const bv = typeof b.mttrHours === 'number' ? b.mttrHours : -1;
+        return (av - bv) * mul;
+      }
+      if (sortKey === 'closedAt') {
+        return String(a.closedAt ?? '').localeCompare(String(b.closedAt ?? '')) * mul;
+      }
       return String(a[sortKey]).localeCompare(String(b[sortKey])) * mul;
     });
-  }, [filters, sortKey, sortDir]);
+  }, [filters, sortKey, sortDir, dataset]);
 
   const hasActiveFilter =
     filters.search !== '' ||
@@ -99,8 +119,46 @@ export function IncidentsView({
     filters.duplicateMode !== 'ALL' ||
     filters.siteId !== '';
 
+  const baseFilteredRows = useMemo(() => {
+    const q = filters.search.trim().toLowerCase();
+    return dataset.enrichedIncidents.filter((row) => {
+      if (filters.rfoCategory !== 'ALL' && row.rfoCategory !== filters.rfoCategory) return false;
+      if (filters.incidentType !== 'ALL' && row.incidentType !== filters.incidentType) return false;
+      if (filters.regional !== 'ALL' && row.regional !== filters.regional) return false;
+      if (filters.cnopRegion !== 'ALL') {
+        if (row.resolvedCnopRegion !== filters.cnopRegion) return false;
+      }
+      if (filters.matchStatus === 'MATCHED' && !row.isMatchedInBilling && !row.isRegionFallbackMapped) return false;
+      if (filters.matchStatus === 'UNMATCHED' && (row.isMatchedInBilling || row.isRegionFallbackMapped)) return false;
+      if (filters.duplicateMode === 'PRIMARY' && row.isDuplicateLog) return false;
+      if (filters.duplicateMode === 'DUPLICATES' && !row.isDuplicateLog) return false;
+      if (filters.siteId && row.siteId !== filters.siteId) return false;
+      if (q) {
+        const haystack = [
+          row.ticketNumber,
+          row.siteId,
+          row.subCode,
+          row.siteName,
+          row.regional,
+          row.incidentType,
+          row.rfoCategory,
+          row.rfoDetail,
+          row.primaryBilling?.provider ?? '',
+          row.resolvedCnopRegion === 'Unmatched' ? '' : row.resolvedCnopRegion,
+          row.primaryBilling?.farSiteHub ?? '',
+        ]
+          .join(' ')
+          .toLowerCase();
+        if (!haystack.includes(q)) return false;
+      }
+      return true;
+    });
+  }, [filters, dataset]);
+
+  const openTotalCount = baseFilteredRows.filter((r) => r.status === 'OPEN').length;
+  const closedTotalCount = baseFilteredRows.filter((r) => r.status === 'CLOSED').length;
   const openFiltered = filteredRows.filter((r) => r.status === 'OPEN').length;
-  const unmatchedFiltered = filteredRows.filter((r) => !r.isMatchedInBilling && !r.isRegionFallbackMapped).length;
+  const closedFiltered = filteredRows.filter((r) => r.status === 'CLOSED').length;
 
   return (
     <div className="space-y-5">
@@ -111,8 +169,9 @@ export function IncidentsView({
             Daftar Tiket Gangguan
           </h1>
           <p className="mt-1 text-sm text-slate-700 tabular-nums">
-            Menampilkan {filteredRows.length} dari {DATASET.enrichedIncidents.length} log ·{' '}
-            {openFiltered} OPEN · {unmatchedFiltered} belum ada di Master Site
+            Menampilkan {filteredRows.length} dari {dataset.enrichedIncidents.length} log ·{' '}
+            <span className="font-semibold text-red-700">{openFiltered} OPEN</span> ·{' '}
+            <span className="font-semibold text-emerald-700">{closedFiltered} CLOSED</span>
           </p>
         </div>
         <div className="flex items-center gap-2 shrink-0">
@@ -158,18 +217,22 @@ export function IncidentsView({
           >
             {(
               [
-                ['ALL', 'Semua Status'],
-                ['OPEN', 'OPEN (Aktif)'],
-                ['CLOSED', 'CLOSED (Selesai)'],
+                ['ALL', `Semua Status (${baseFilteredRows.length})`],
+                ['OPEN', `OPEN (${openTotalCount})`],
+                ['CLOSED', `CLOSED (${closedTotalCount})`],
               ] as const
             ).map(([st, label]) => (
               <button
                 key={st}
                 type="button"
                 onClick={() => onUpdateFilters({ status: st })}
-                className={`whitespace-nowrap shrink-0 rounded px-3 py-1.5 text-xs font-medium transition-colors ${
+                className={`whitespace-nowrap shrink-0 rounded px-3 py-1.5 text-xs font-medium tabular-nums transition-colors ${
                   filters.status === st
-                    ? 'bg-white text-slate-900 shadow-xs'
+                    ? st === 'OPEN'
+                      ? 'bg-red-50 text-red-700 shadow-xs'
+                      : st === 'CLOSED'
+                      ? 'bg-emerald-50 text-emerald-700 shadow-xs'
+                      : 'bg-white text-slate-900 shadow-xs'
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
@@ -245,7 +308,8 @@ export function IncidentsView({
           <table className="w-full text-left text-xs">
             <thead>
               <tr className="border-b border-slate-200 bg-slate-50/70 text-[11px] font-semibold text-slate-600">
-                <th className="px-4 py-2.5 w-14">
+                <th className="px-3 py-2.5 w-24 whitespace-nowrap">Aksi</th>
+                <th className="px-3 py-2.5 w-12">
                   <button
                     type="button"
                     onClick={() => toggleSort('id')}
@@ -306,13 +370,33 @@ export function IncidentsView({
                     <ArrowUpDown className="h-3 w-3" />
                   </button>
                 </th>
-                <th className="px-4 py-2.5 min-w-[210px]">RFO / Update Terakhir</th>
+                <th className="px-4 py-2.5 min-w-[200px]">RFO / Update Terakhir</th>
+                <th className="px-3 py-2.5 whitespace-nowrap">
+                  <button
+                    type="button"
+                    onClick={() => toggleSort('closedAt')}
+                    className="inline-flex items-center gap-1 hover:text-slate-900"
+                  >
+                    Waktu Close (Tgl &amp; Jam)
+                    <ArrowUpDown className="h-3 w-3" />
+                  </button>
+                </th>
+                <th className="px-4 py-2.5 text-right whitespace-nowrap">
+                  <button
+                    type="button"
+                    onClick={() => toggleSort('mttrHours')}
+                    className="inline-flex items-center gap-1 hover:text-slate-900"
+                  >
+                    Durasi MTTR (Jam)
+                    <ArrowUpDown className="h-3 w-3" />
+                  </button>
+                </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {filteredRows.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="px-6 py-12 text-center">
+                  <td colSpan={11} className="px-6 py-12 text-center">
                     <p className="text-sm font-medium text-slate-900">
                       Tidak ada tiket yang cocok dengan filter Anda
                     </p>
@@ -338,7 +422,30 @@ export function IncidentsView({
                       row.hasConflictingTicketStatus ? 'bg-amber-50/40' : ''
                     }`}
                   >
-                    <td className="px-4 py-2.5 font-mono tabular-nums text-slate-500">
+                    <td
+                      className="px-3 py-2.5 whitespace-nowrap"
+                      onClick={(e) => {
+                        if (row.status === 'OPEN') e.stopPropagation();
+                      }}
+                    >
+                      {row.status === 'OPEN' ? (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onCloseTicket(row.id);
+                          }}
+                          className="inline-flex items-center gap-1 rounded bg-emerald-600 px-2.5 py-1 text-[11px] font-semibold text-white transition-colors hover:bg-emerald-700 focus-visible:outline-2 focus-visible:outline-emerald-600"
+                          title="Tutup tiket ini dan isi otomatis Waktu Close & MTTR"
+                        >
+                          <Check className="h-3 w-3" />
+                          CLOSED
+                        </button>
+                      ) : (
+                        <span className="text-[11px] text-slate-400">—</span>
+                      )}
+                    </td>
+                    <td className="px-3 py-2.5 font-mono tabular-nums text-slate-500">
                       {row.id}
                     </td>
                     <td className="px-3 py-2.5 whitespace-nowrap">
@@ -393,12 +500,24 @@ export function IncidentsView({
                         )}
                       </div>
                     </td>
-                    <td className="px-4 py-2.5 text-slate-600 max-w-[260px]">
+                    <td className="px-4 py-2.5 text-slate-600 max-w-[240px]">
                       <div className="truncate">{row.rfoDetail}</div>
                       {row.lastOnline && (
                         <div className="mt-0.5 font-mono text-[10px] tabular-nums text-slate-400">
                           Last online: {row.lastOnline}
                         </div>
+                      )}
+                    </td>
+                    <td className="px-3 py-2.5 font-mono text-[11px] tabular-nums whitespace-nowrap text-slate-700">
+                      {row.closedAt || '—'}
+                    </td>
+                    <td className="px-4 py-2.5 text-right font-mono text-[11px] tabular-nums whitespace-nowrap">
+                      {row.mttrHours !== null && row.mttrHours !== undefined ? (
+                        <span className="font-semibold text-amber-700">
+                          {row.mttrHours.toFixed(2).replace('.', ',')}
+                        </span>
+                      ) : (
+                        <span className="text-slate-400">—</span>
                       )}
                     </td>
                   </tr>

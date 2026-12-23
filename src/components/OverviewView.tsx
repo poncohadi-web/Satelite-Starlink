@@ -10,16 +10,17 @@ import {
 } from 'recharts';
 import { ArrowUpRight, Download, RotateCcw, Search } from 'lucide-react';
 import {
-  DATASET,
   INCIDENT_TYPES,
   REGIONALS,
   computeFilteredStats,
   computeInventoryStats,
   exportIncidentsCsv,
+  type DatasetBundle,
 } from '../data/analytics';
 import type { IncidentFilterState } from '../types';
 
 interface OverviewViewProps {
+  dataset: DatasetBundle;
   filters: IncidentFilterState;
   deduplicatedOnly: boolean;
   onUpdateFilters: (partial: Partial<IncidentFilterState>) => void;
@@ -30,6 +31,7 @@ interface OverviewViewProps {
 }
 
 export function OverviewView({
+  dataset,
   filters,
   deduplicatedOnly,
   onUpdateFilters,
@@ -38,7 +40,7 @@ export function OverviewView({
   onNavigateIncidents,
   onInspectSite,
 }: OverviewViewProps) {
-  const inventoryStats = useMemo(() => computeInventoryStats(), []);
+  const inventoryStats = useMemo(() => computeInventoryStats(dataset), [dataset]);
 
   const cnopRegionOptions = useMemo(() => {
     const regions = inventoryStats.regions.map((r) => r.region);
@@ -47,7 +49,7 @@ export function OverviewView({
 
   const activeIncidents = useMemo(() => {
     const q = filters.search.trim().toLowerCase();
-    return DATASET.enrichedIncidents.filter((row) => {
+    return dataset.enrichedIncidents.filter((row) => {
       if (deduplicatedOnly && row.isDuplicateLog) return false;
       if (filters.status !== 'ALL' && row.status !== filters.status) return false;
       if (filters.regional !== 'ALL' && row.regional !== filters.regional) return false;
@@ -72,12 +74,24 @@ export function OverviewView({
       }
       return true;
     });
-  }, [filters, deduplicatedOnly]);
+  }, [filters, deduplicatedOnly, dataset]);
 
   const stats = useMemo(() => computeFilteredStats(activeIncidents), [activeIncidents]);
 
   const openCount = activeIncidents.filter((i) => i.status === 'OPEN').length;
   const closedCount = activeIncidents.filter((i) => i.status === 'CLOSED').length;
+  const mttrSamples = useMemo(
+    () =>
+      activeIncidents
+        .map((i) => i.mttrHours)
+        .filter((v): v is number => typeof v === 'number' && !Number.isNaN(v)),
+    [activeIncidents]
+  );
+  const avgMttrHours = useMemo(() => {
+    if (mttrSamples.length === 0) return null;
+    const sum = mttrSamples.reduce((acc, v) => acc + v, 0);
+    return Math.round((sum / mttrSamples.length) * 100) / 100;
+  }, [mttrSamples]);
   const affectedSiteIds = useMemo(
     () => new Set(activeIncidents.map((i) => i.siteId)),
     [activeIncidents]
@@ -85,10 +99,10 @@ export function OverviewView({
   const matchedAffectedCount = useMemo(
     () =>
       Array.from(affectedSiteIds).filter((id) => {
-        const summary = DATASET.siteSummaries.find((s) => s.siteId === id);
+        const summary = dataset.siteSummaries.find((s) => s.siteId === id);
         return Boolean(summary && (summary.isMatched || summary.isRegionFallbackMapped));
       }).length,
-    [affectedSiteIds]
+    [affectedSiteIds, dataset]
   );
 
   // Top 8 repeat incident sites within current filtered rows
@@ -112,30 +126,8 @@ export function OverviewView({
       .slice(0, 8);
   }, [activeIncidents]);
 
-  const billingRegionsOrdered = useMemo(() => {
-    const present = new Set(stats.regionalMatrix.map((m) => m.billingRegion));
-    const preferred = ['Puma', 'Sulawesi', 'Kalimantan', 'Balinusra', 'Unmatched'];
-    return preferred.filter((r) => present.has(r)).concat(
-      Array.from(present).filter((r) => !preferred.includes(r))
-    );
-  }, [stats.regionalMatrix]);
-
-  const regionalMatrixRows = useMemo(() => {
-    return REGIONALS.map((reg) => {
-      const cells: Record<string, number> = {};
-      let rowTotal = 0;
-      for (const m of stats.regionalMatrix) {
-        if (m.regional === reg) {
-          cells[m.billingRegion] = m.count;
-          rowTotal += m.count;
-        }
-      }
-      return { regional: reg, cells, total: rowTotal };
-    }).filter((r) => r.total > 0 || filters.regional === 'ALL');
-  }, [stats.regionalMatrix, filters.regional]);
-
   const topRepeatSites = useMemo(() => {
-    return DATASET.siteSummaries
+    return dataset.siteSummaries
       .map((s) => {
         const logs = activeIncidents.filter((i) => i.siteId === s.siteId);
         return {
@@ -147,7 +139,7 @@ export function OverviewView({
       .filter((s) => s.displayLogs > 0)
       .sort((a, b) => b.displayLogs - a.displayLogs || b.displayOpen - a.displayOpen)
       .slice(0, 10);
-  }, [activeIncidents]);
+  }, [activeIncidents, dataset]);
 
   const hasFilter =
     filters.search !== '' ||
@@ -168,13 +160,13 @@ export function OverviewView({
             Dashboard Gangguan &amp; Performa Layanan
           </h1>
           <p className="mt-1 text-sm text-slate-700">
-            Rekonsiliasi {DATASET.enrichedIncidents.length} log tiket gangguan dengan{' '}
-            {DATASET.enrichedBillingSites.length} Master Site CNOP Satellite.
+            Rekonsiliasi {dataset.enrichedIncidents.length} log tiket gangguan dengan{' '}
+            {dataset.enrichedBillingSites.length} Master Site CNOP Satellite.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5 self-start lg:self-auto">
-          {DATASET.reconciliationSummary.duplicateLogRowCount > 0 && (
+          {dataset.reconciliationSummary.duplicateLogRowCount > 0 && (
             <div
               className="inline-flex items-center rounded-lg border border-slate-200 bg-slate-100/90 p-1"
               role="group"
@@ -189,7 +181,7 @@ export function OverviewView({
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
-                Semua Log ({DATASET.enrichedIncidents.length})
+                Semua Log ({dataset.enrichedIncidents.length})
               </button>
               <button
                 type="button"
@@ -200,7 +192,7 @@ export function OverviewView({
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
-                Unik ({DATASET.uniqueTicketCount})
+                Unik ({dataset.uniqueTicketCount})
               </button>
             </div>
           )}
@@ -330,7 +322,7 @@ export function OverviewView({
           <div className="mt-3 flex items-center justify-between border-t border-slate-200/80 pt-2.5 text-xs text-slate-600">
             <span className="tabular-nums">
               Menampilkan {activeIncidents.length} dari{' '}
-              {deduplicatedOnly ? DATASET.uniqueTicketCount : DATASET.enrichedIncidents.length}{' '}
+              {deduplicatedOnly ? dataset.uniqueTicketCount : dataset.enrichedIncidents.length}{' '}
               log tiket sesuai filter aktif.
             </span>
             <button
@@ -365,7 +357,7 @@ export function OverviewView({
             {activeIncidents.length}
           </div>
           <p className="mt-1 text-[11px] text-slate-500 tabular-nums">
-            Dari {DATASET.enrichedIncidents.length} log ({DATASET.uniqueTicketCount} unik)
+            Dari {dataset.enrichedIncidents.length} log ({dataset.uniqueTicketCount} unik)
           </p>
         </button>
 
@@ -388,8 +380,8 @@ export function OverviewView({
             {openCount}
           </div>
           <p className="mt-1 text-[11px] text-slate-500">
-            {DATASET.conflictingTickets.length > 0
-              ? `Sedang ditangani · ${DATASET.conflictingTickets.length} konflik`
+            {dataset.conflictingTickets.length > 0
+              ? `Sedang ditangani · ${dataset.conflictingTickets.length} konflik`
               : 'Sedang ditangani · 0 konflik'}
           </p>
         </button>
@@ -417,11 +409,17 @@ export function OverviewView({
 
         <div className="rounded-lg border border-slate-200/90 bg-white/90 backdrop-blur-sm p-4">
           <div className="text-xs font-medium text-slate-500">Rata-Rata MTTR</div>
-          <div className="mt-1.5 font-mono text-2xl font-semibold tabular-nums text-slate-400">
-            —
+          <div
+            className={`mt-1.5 font-mono text-2xl font-semibold tabular-nums ${
+              avgMttrHours !== null ? 'text-amber-700' : 'text-slate-400'
+            }`}
+          >
+            {avgMttrHours !== null ? `${avgMttrHours.toFixed(2).replace('.', ',')} Jam` : '—'}
           </div>
-          <p className="mt-1 text-[11px] text-slate-500">
-            Sumber CSV belum memuat timestamp
+          <p className="mt-1 text-[11px] text-slate-500 tabular-nums">
+            {avgMttrHours !== null
+              ? `Dari ${mttrSamples.length} tiket dengan timestamp`
+              : 'Otomatis terhitung saat tiket ditutup'}
           </p>
         </div>
 
@@ -660,62 +658,6 @@ export function OverviewView({
               </BarChart>
             </ResponsiveContainer>
           </div>
-        </div>
-      </section>
-
-      {/* Regional Cross-Reference Matrix */}
-      <section className="rounded-lg border border-slate-200/90 bg-white/90 backdrop-blur-sm">
-        <div className="border-b border-slate-200 px-5 py-4">
-          <h2 className="font-display text-sm font-semibold text-slate-900">
-            Matriks Silang Regional TSEL vs Region CNOP (Master Site)
-          </h2>
-          <p className="mt-0.5 text-xs text-slate-500">
-            Pemetaan tiket gangguan dari regional operasional ke region penagihan satelit CNOP
-          </p>
-        </div>
-        <div className="table-scroll overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead>
-              <tr className="border-b border-slate-200 bg-slate-50/70 text-[11px] font-semibold text-slate-600">
-                <th className="px-5 py-2.5">Regional TSEL</th>
-                {billingRegionsOrdered.map((br) => (
-                  <th key={br} className="px-3 py-2.5 text-right whitespace-nowrap">
-                    {br}
-                  </th>
-                ))}
-                <th className="px-5 py-2.5 text-right">Total</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {regionalMatrixRows.map((row) => (
-                <tr key={row.regional} className="transition-colors hover:bg-slate-50/70">
-                  <td className="px-5 py-2.5 font-mono font-medium text-slate-900">
-                    {row.regional}
-                  </td>
-                  {billingRegionsOrdered.map((br) => {
-                    const val = row.cells[br] ?? 0;
-                    return (
-                      <td
-                        key={br}
-                        className={`px-3 py-2.5 text-right font-mono tabular-nums ${
-                          val === 0
-                            ? 'text-slate-300'
-                            : br === 'Unmatched'
-                            ? 'font-semibold text-red-700 bg-red-50/60'
-                            : 'text-slate-900 font-medium'
-                        }`}
-                      >
-                        {val === 0 ? '—' : val}
-                      </td>
-                    );
-                  })}
-                  <td className="px-5 py-2.5 text-right font-mono font-semibold tabular-nums text-slate-900">
-                    {row.total}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
         </div>
       </section>
 

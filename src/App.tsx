@@ -1,18 +1,57 @@
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
+  CheckCircle2,
   Database,
   Download,
   FileSpreadsheet,
   LayoutDashboard,
   Menu,
+  RotateCcw,
+  Upload,
   X,
 } from 'lucide-react';
-import { DATASET, exportIncidentsCsv } from './data/analytics';
+import {
+  buildCrossReferenceData,
+  computeMttrHours,
+  exportIncidentsCsv,
+  formatTimestampLocal,
+} from './data/analytics';
 import { OverviewView } from './components/OverviewView';
 import { IncidentsView } from './components/IncidentsView';
 import { InventoryView } from './components/InventoryView';
+import { UploadExcelView } from './components/UploadExcelView';
 import { DetailDrawer, type DrawerSelection } from './components/DetailDrawer';
-import type { IncidentFilterState, NavSection } from './types';
+import type {
+  BillingSiteRecord,
+  IncidentFilterState,
+  IncidentRecord,
+  NavSection,
+  TicketClosureOverride,
+  UploadMeta,
+} from './types';
+import type { ImportMode } from './data/excelImport';
+
+const STORAGE_KEY = 'starlink_ticket_closures_v1';
+const CUSTOM_INCIDENTS_KEY = 'starlink_custom_incidents_v1';
+const CUSTOM_BILLING_KEY = 'starlink_custom_billing_v1';
+const UPLOAD_META_KEY = 'starlink_upload_meta_v1';
+
+function loadJsonStorage<T>(key: string, fallback: T): T {
+  try {
+    const raw = window.localStorage.getItem(key);
+    if (!raw) return fallback;
+    return JSON.parse(raw) as T;
+  } catch {
+    return fallback;
+  }
+}
+
+function loadTicketOverrides(): Record<number, TicketClosureOverride> {
+  const parsed = loadJsonStorage<unknown>(STORAGE_KEY, {});
+  return parsed && typeof parsed === 'object'
+    ? (parsed as Record<number, TicketClosureOverride>)
+    : {};
+}
 
 const DEFAULT_FILTERS: IncidentFilterState = {
   search: '',
@@ -26,32 +65,19 @@ const DEFAULT_FILTERS: IncidentFilterState = {
   siteId: '',
 };
 
-const NAV_ITEMS: Array<{
-  id: NavSection;
-  label: string;
-  count?: number;
-  icon: typeof LayoutDashboard;
-}> = [
-  { id: 'overview', label: 'Ringkasan', icon: LayoutDashboard },
-  {
-    id: 'incidents',
-    label: 'Daftar Tiket',
-    count: DATASET.enrichedIncidents.length,
-    icon: FileSpreadsheet,
-  },
-  {
-    id: 'inventory',
-    label: 'Master Site',
-    count: DATASET.enrichedBillingSites.length,
-    icon: Database,
-  },
-];
-
 const SECTION_TITLES: Record<NavSection, string> = {
   overview: 'Ringkasan Layanan',
   incidents: 'Daftar Tiket Gangguan',
   inventory: 'Master Data Site',
+  upload: 'Upload Data Excel',
 };
+
+interface CloseToast {
+  id: number;
+  ticketNumber: string;
+  closedAt: string;
+  mttrHours: number | null;
+}
 
 export default function App() {
   const [activeSection, setActiveSection] = useState<NavSection>('overview');
@@ -59,6 +85,284 @@ export default function App() {
   const [deduplicatedOnly, setDeduplicatedOnly] = useState(false);
   const [incidentFilters, setIncidentFilters] = useState<IncidentFilterState>(DEFAULT_FILTERS);
   const [drawerSelection, setDrawerSelection] = useState<DrawerSelection>(null);
+  const [ticketOverrides, setTicketOverrides] = useState<Record<number, TicketClosureOverride>>(
+    loadTicketOverrides
+  );
+  const [customIncidents, setCustomIncidents] = useState<IncidentRecord[] | null>(() => {
+    const loaded = loadJsonStorage<IncidentRecord[] | null>(CUSTOM_INCIDENTS_KEY, null);
+    return Array.isArray(loaded) ? loaded : null;
+  });
+  const [customBillingSites, setCustomBillingSites] = useState<BillingSiteRecord[] | null>(() => {
+    const loaded = loadJsonStorage<BillingSiteRecord[] | null>(CUSTOM_BILLING_KEY, null);
+    return Array.isArray(loaded) ? loaded : null;
+  });
+  const [uploadMeta, setUploadMeta] = useState<UploadMeta>(() =>
+    loadJsonStorage<UploadMeta>(UPLOAD_META_KEY, {})
+  );
+  const [closeToast, setCloseToast] = useState<CloseToast | null>(null);
+
+  const dataset = useMemo(
+    () => buildCrossReferenceData(ticketOverrides, customIncidents, customBillingSites),
+    [ticketOverrides, customIncidents, customBillingSites]
+  );
+
+  const hasCustomData = Boolean(customIncidents || customBillingSites || Object.keys(ticketOverrides).length > 0);
+
+  const overrideIds = useMemo(
+    () => new Set(Object.keys(ticketOverrides).map(Number)),
+    [ticketOverrides]
+  );
+
+  const navItems: Array<{
+    id: NavSection;
+    label: string;
+    count?: number;
+    icon: typeof LayoutDashboard;
+  }> = useMemo(
+    () => [
+      { id: 'overview', label: 'Ringkasan', icon: LayoutDashboard },
+      {
+        id: 'incidents',
+        label: 'Daftar Tiket',
+        count: dataset.enrichedIncidents.length,
+        icon: FileSpreadsheet,
+      },
+      {
+        id: 'inventory',
+        label: 'Master Site',
+        count: dataset.enrichedBillingSites.length,
+        icon: Database,
+      },
+      {
+        id: 'upload',
+        label: 'Upload Excel',
+        icon: Upload,
+      },
+    ],
+    [dataset]
+  );
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(ticketOverrides));
+    } catch {
+      // ignore storage errors
+    }
+  }, [ticketOverrides]);
+
+  useEffect(() => {
+    try {
+      if (customIncidents) {
+        window.localStorage.setItem(CUSTOM_INCIDENTS_KEY, JSON.stringify(customIncidents));
+      } else {
+        window.localStorage.removeItem(CUSTOM_INCIDENTS_KEY);
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }, [customIncidents]);
+
+  useEffect(() => {
+    try {
+      if (customBillingSites) {
+        window.localStorage.setItem(CUSTOM_BILLING_KEY, JSON.stringify(customBillingSites));
+      } else {
+        window.localStorage.removeItem(CUSTOM_BILLING_KEY);
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }, [customBillingSites]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(UPLOAD_META_KEY, JSON.stringify(uploadMeta));
+    } catch {
+      // ignore storage errors
+    }
+  }, [uploadMeta]);
+
+  const handleImportTickets = (
+    incoming: IncidentRecord[],
+    mode: ImportMode,
+    fileName: string
+  ) => {
+    const nowLabel = formatTimestampLocal(new Date());
+    if (mode === 'replace') {
+      const normalized = incoming.map((row, idx) => ({ ...row, id: idx + 1 }));
+      setCustomIncidents(normalized);
+      setTicketOverrides({});
+      setUploadMeta((prev) => ({
+        ...prev,
+        ticketsFile: fileName,
+        ticketsUpdatedAt: nowLabel,
+        ticketsCount: normalized.length,
+      }));
+      return;
+    }
+
+    // Merge / upsert by ticketNumber
+    const current: IncidentRecord[] = dataset.enrichedIncidents.map((r) => ({
+      id: r.id,
+      ticketNumber: r.ticketNumber,
+      siteId: r.siteId,
+      subCode: r.subCode,
+      siteName: r.siteName,
+      regional: r.regional,
+      incidentType: r.incidentType,
+      status: r.status,
+      rfoCategory: r.rfoCategory,
+      rfoDetail: r.rfoDetail,
+      lastOnline: r.lastOnline,
+      closedAt: r.closedAt,
+      mttrHours: r.mttrHours,
+      isDuplicateLog: false,
+    }));
+
+    const byTicket = new Map<string, number>();
+    current.forEach((r, idx) => byTicket.set(r.ticketNumber.toUpperCase(), idx));
+    let nextId = current.reduce((m, r) => Math.max(m, r.id), 0) + 1;
+    const clearedIds = new Set<number>();
+
+    for (const row of incoming) {
+      const key = row.ticketNumber.toUpperCase();
+      const existingIdx = byTicket.get(key);
+      if (existingIdx !== undefined) {
+        const existingId = current[existingIdx].id;
+        current[existingIdx] = { ...row, id: existingId };
+        clearedIds.add(existingId);
+      } else {
+        const newRow = { ...row, id: nextId++ };
+        current.push(newRow);
+        byTicket.set(key, current.length - 1);
+      }
+    }
+
+    setCustomIncidents(current);
+    if (clearedIds.size > 0) {
+      setTicketOverrides((prev) => {
+        const next = { ...prev };
+        for (const id of clearedIds) delete next[id];
+        return next;
+      });
+    }
+    setUploadMeta((prev) => ({
+      ...prev,
+      ticketsFile: fileName,
+      ticketsUpdatedAt: nowLabel,
+      ticketsCount: current.length,
+    }));
+  };
+
+  const handleImportBilling = (
+    incoming: BillingSiteRecord[],
+    mode: ImportMode,
+    fileName: string
+  ) => {
+    const nowLabel = formatTimestampLocal(new Date());
+    if (mode === 'replace') {
+      const normalized = incoming.map((row, idx) => ({ ...row, no: idx + 1 }));
+      setCustomBillingSites(normalized);
+      setUploadMeta((prev) => ({
+        ...prev,
+        billingFile: fileName,
+        billingUpdatedAt: nowLabel,
+        billingCount: normalized.length,
+      }));
+      return;
+    }
+
+    const current: BillingSiteRecord[] = dataset.enrichedBillingSites.map((s) => ({
+      no: s.no,
+      cnopCategory: s.cnopCategory,
+      provider: s.provider,
+      regionRaw: s.regionRaw,
+      region: s.region,
+      hasRegionWhitespace: s.hasRegionWhitespace,
+      siteId: s.siteId,
+      siteName: s.siteName,
+      farSiteId: s.farSiteId,
+      farSiteName: s.farSiteName,
+      farSiteHub: s.farSiteHub,
+    }));
+    const bySite = new Map<string, number>();
+    current.forEach((s, idx) => {
+      if (s.siteId) bySite.set(s.siteId.toUpperCase(), idx);
+    });
+    let nextNo = current.reduce((m, s) => Math.max(m, s.no), 0) + 1;
+
+    for (const row of incoming) {
+      const key = row.siteId.toUpperCase();
+      const existingIdx = key ? bySite.get(key) : undefined;
+      if (existingIdx !== undefined) {
+        current[existingIdx] = { ...row, no: current[existingIdx].no };
+      } else {
+        const newRow = { ...row, no: nextNo++ };
+        current.push(newRow);
+        if (key) bySite.set(key, current.length - 1);
+      }
+    }
+
+    setCustomBillingSites(current);
+    setUploadMeta((prev) => ({
+      ...prev,
+      billingFile: fileName,
+      billingUpdatedAt: nowLabel,
+      billingCount: current.length,
+    }));
+  };
+
+  const handleResetDatabase = () => {
+    setCustomIncidents(null);
+    setCustomBillingSites(null);
+    setTicketOverrides({});
+    setUploadMeta({});
+    setIncidentFilters(DEFAULT_FILTERS);
+    setDrawerSelection(null);
+  };
+
+  useEffect(() => {
+    if (!closeToast) return;
+    const timer = window.setTimeout(() => setCloseToast(null), 6500);
+    return () => window.clearTimeout(timer);
+  }, [closeToast]);
+
+  const handleCloseTicket = (id: number) => {
+    const ticket = dataset.enrichedIncidents.find((i) => i.id === id);
+    if (!ticket || ticket.status === 'CLOSED') return;
+    const closedAt = formatTimestampLocal(new Date());
+    const mttrHours = computeMttrHours(ticket.lastOnline, closedAt);
+    setTicketOverrides((prev) => ({
+      ...prev,
+      [id]: { status: 'CLOSED', closedAt, mttrHours },
+    }));
+    setCloseToast({
+      id,
+      ticketNumber: ticket.ticketNumber,
+      closedAt,
+      mttrHours,
+    });
+  };
+
+  const handleReopenTicket = (id: number) => {
+    setTicketOverrides((prev) => {
+      const next = { ...prev };
+      delete next[id];
+      return next;
+    });
+    if (closeToast?.id === id) setCloseToast(null);
+  };
+
+  const handleUpdateTicketMeta = (
+    id: number,
+    closedAt: string,
+    mttrHours: number | null
+  ) => {
+    setTicketOverrides((prev) => ({
+      ...prev,
+      [id]: { status: 'CLOSED', closedAt, mttrHours },
+    }));
+  };
 
   const handleUpdateFilters = (partial: Partial<IncidentFilterState>) => {
     setIncidentFilters((prev) => ({ ...prev, ...partial }));
@@ -104,7 +408,7 @@ export default function App() {
         </div>
 
         <nav className="flex-1 px-3 py-5 space-y-1" aria-label="Navigasi utama">
-          {NAV_ITEMS.map((item) => {
+          {navItems.map((item) => {
             const Icon = item.icon;
             const isActive = activeSection === item.id;
             return (
@@ -139,12 +443,21 @@ export default function App() {
         <div className="border-t border-slate-700/60 px-5 py-4 text-xs text-slate-400 space-y-1 tabular-nums">
           <div className="font-medium text-slate-200">Ringkasan Data</div>
           <div>
-            {DATASET.reconciliationSummary.totalLogs} log tiket ·{' '}
-            {DATASET.reconciliationSummary.uniqueTickets} unik
+            {dataset.reconciliationSummary.totalLogs} log tiket ·{' '}
+            {dataset.reconciliationSummary.uniqueTickets} unik
+          </div>
+          <div className="flex items-center gap-2 font-medium">
+            <span className="text-red-300">
+              {dataset.reconciliationSummary.openLogCount} OPEN
+            </span>
+            <span className="text-slate-600">·</span>
+            <span className="text-emerald-300">
+              {dataset.reconciliationSummary.closedLogCount} CLOSED
+            </span>
           </div>
           <div>
-            {DATASET.reconciliationSummary.totalBillingRows} Master Site ·{' '}
-            {DATASET.reconciliationSummary.totalTicketSiteCount} terdampak
+            {dataset.reconciliationSummary.totalBillingRows} Master Site ·{' '}
+            {dataset.reconciliationSummary.totalTicketSiteCount} terdampak
           </div>
         </div>
       </aside>
@@ -173,7 +486,7 @@ export default function App() {
               </button>
             </div>
             <nav className="flex-1 px-3 py-4 space-y-1">
-              {NAV_ITEMS.map((item) => {
+              {navItems.map((item) => {
                 const Icon = item.icon;
                 const isActive = activeSection === item.id;
                 return (
@@ -237,7 +550,7 @@ export default function App() {
               type="button"
               onClick={() =>
                 exportIncidentsCsv(
-                  DATASET.enrichedIncidents,
+                  dataset.enrichedIncidents,
                   'cnop_incidents_full_crossref.csv'
                 )
               }
@@ -261,6 +574,7 @@ export default function App() {
         <main className="flex-1 px-4 py-6 sm:px-6 lg:px-8 max-w-[1440px] w-full mx-auto">
           {activeSection === 'overview' && (
             <OverviewView
+              dataset={dataset}
               filters={incidentFilters}
               deduplicatedOnly={deduplicatedOnly}
               onUpdateFilters={handleUpdateFilters}
@@ -273,16 +587,31 @@ export default function App() {
 
           {activeSection === 'incidents' && (
             <IncidentsView
+              dataset={dataset}
               filters={incidentFilters}
               onUpdateFilters={handleUpdateFilters}
               onResetFilters={() => setIncidentFilters(DEFAULT_FILTERS)}
               onSelectIncident={(item) => setDrawerSelection({ kind: 'incident', item })}
+              onCloseTicket={handleCloseTicket}
             />
           )}
 
           {activeSection === 'inventory' && (
             <InventoryView
+              dataset={dataset}
               onSelectBilling={(item) => setDrawerSelection({ kind: 'billing', item })}
+            />
+          )}
+
+          {activeSection === 'upload' && (
+            <UploadExcelView
+              dataset={dataset}
+              uploadMeta={uploadMeta}
+              hasCustomData={hasCustomData}
+              onImportTickets={handleImportTickets}
+              onImportBilling={handleImportBilling}
+              onResetDatabase={handleResetDatabase}
+              onNavigate={handleSelectNav}
             />
           )}
         </main>
@@ -299,13 +628,55 @@ export default function App() {
 
       {/* Cross-Reference Slide-Over Drawer */}
       <DetailDrawer
+        dataset={dataset}
         selection={drawerSelection}
+        overrideIds={overrideIds}
         onClose={() => setDrawerSelection(null)}
         onSelectSiteInIncidents={(siteId) =>
           handleNavigateIncidents({ siteId, duplicateMode: 'ALL' })
         }
         onSelectIncident={(item) => setDrawerSelection({ kind: 'incident', item })}
+        onCloseTicket={handleCloseTicket}
+        onReopenTicket={handleReopenTicket}
+        onUpdateTicketMeta={handleUpdateTicketMeta}
       />
+
+      {/* Toast Notification after closing a ticket */}
+      {closeToast && (
+        <div
+          role="status"
+          className="fixed bottom-5 right-5 z-50 flex items-center gap-3 rounded-lg border border-emerald-200 bg-slate-900 px-4 py-3 text-xs text-white shadow-lg"
+        >
+          <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" />
+          <div className="space-y-0.5">
+            <div className="font-semibold">
+              Tiket <span className="font-mono">{closeToast.ticketNumber}</span> ditutup (CLOSED)
+            </div>
+            <div className="font-mono text-[11px] text-slate-300 tabular-nums">
+              {closeToast.closedAt}
+              {closeToast.mttrHours !== null
+                ? ` · MTTR ${closeToast.mttrHours.toFixed(2).replace('.', ',')} jam`
+                : ' · MTTR dapat diisi di detail tiket'}
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => handleReopenTicket(closeToast.id)}
+            className="inline-flex items-center gap-1 rounded bg-white/15 px-2.5 py-1 text-[11px] font-medium text-white hover:bg-white/25"
+          >
+            <RotateCcw className="h-3 w-3" />
+            Urungkan
+          </button>
+          <button
+            type="button"
+            onClick={() => setCloseToast(null)}
+            className="text-slate-400 hover:text-white"
+            aria-label="Tutup notifikasi"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      )}
     </div>
   );
 }

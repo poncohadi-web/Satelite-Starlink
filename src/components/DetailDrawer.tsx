@@ -1,5 +1,6 @@
-import { X, AlertTriangle, CheckCircle2, ArrowRight } from 'lucide-react';
-import { DATASET } from '../data/analytics';
+import { useEffect, useState } from 'react';
+import { X, AlertTriangle, CheckCircle2, ArrowRight, Check, RotateCcw } from 'lucide-react';
+import { computeMttrHours, type DatasetBundle } from '../data/analytics';
 import type { CrossReferencedIncident, EnrichedBillingSite } from '../types';
 
 export type DrawerSelection =
@@ -9,50 +10,80 @@ export type DrawerSelection =
   | null;
 
 interface DetailDrawerProps {
+  dataset: DatasetBundle;
   selection: DrawerSelection;
+  overrideIds: Set<number>;
   onClose: () => void;
   onSelectSiteInIncidents: (siteId: string) => void;
   onSelectIncident: (item: CrossReferencedIncident) => void;
+  onCloseTicket: (id: number) => void;
+  onReopenTicket: (id: number) => void;
+  onUpdateTicketMeta: (id: number, closedAt: string, mttrHours: number | null) => void;
 }
 
 export function DetailDrawer({
+  dataset,
   selection,
+  overrideIds,
   onClose,
   onSelectSiteInIncidents,
   onSelectIncident,
+  onCloseTicket,
+  onReopenTicket,
+  onUpdateTicketMeta,
 }: DetailDrawerProps) {
+  const [editClosedAt, setEditClosedAt] = useState('');
+  const [editMttr, setEditMttr] = useState('');
+
+  useEffect(() => {
+    if (selection?.kind === 'incident') {
+      const fresh = dataset.enrichedIncidents.find((i) => i.id === selection.item.id) ?? selection.item;
+      setEditClosedAt(fresh.closedAt ?? '');
+      setEditMttr(
+        fresh.mttrHours !== null && fresh.mttrHours !== undefined
+          ? String(fresh.mttrHours)
+          : ''
+      );
+    }
+  }, [selection, dataset]);
+
   if (!selection) return null;
 
   let title = '';
   let subtitle = '';
   let siteId = '';
 
-  if (selection.kind === 'incident') {
-    title = selection.item.ticketNumber;
-    subtitle = `Log #${selection.item.id} · ${selection.item.siteId} · ${selection.item.siteName}`;
-    siteId = selection.item.siteId;
+  const activeIncident =
+    selection.kind === 'incident'
+      ? dataset.enrichedIncidents.find((i) => i.id === selection.item.id) ?? selection.item
+      : null;
+
+  if (selection.kind === 'incident' && activeIncident) {
+    title = activeIncident.ticketNumber;
+    subtitle = `Log #${activeIncident.id} · ${activeIncident.siteId} · ${activeIncident.siteName}`;
+    siteId = activeIncident.siteId;
   } else if (selection.kind === 'site') {
-    const summary = DATASET.siteSummaries.find((s) => s.siteId === selection.siteId);
+    const summary = dataset.siteSummaries.find((s) => s.siteId === selection.siteId);
     title = selection.siteId;
     subtitle = summary
       ? `${summary.billingSiteName ?? summary.ticketSiteNames.join(' / ')} · ${summary.totalLogs} log tiket`
       : 'Detail Rekonsiliasi Site';
     siteId = selection.siteId;
-  } else {
+  } else if (selection.kind === 'billing') {
     title = selection.item.siteId || `Baris #${selection.item.no}`;
     subtitle = `${selection.item.siteName} · Master Site #${selection.item.no}`;
     siteId = selection.item.siteId;
   }
 
-  const billingMatches = siteId ? DATASET.billingBySiteId.get(siteId) ?? [] : [];
+  const billingMatches = siteId ? dataset.billingBySiteId.get(siteId) ?? [] : [];
   const siteIncidents = siteId
-    ? DATASET.enrichedIncidents.filter((i) => i.siteId === siteId)
+    ? dataset.enrichedIncidents.filter((i) => i.siteId === siteId)
     : [];
 
   const ticketHistory =
-    selection.kind === 'incident'
-      ? DATASET.enrichedIncidents.filter(
-          (i) => i.ticketNumber === selection.item.ticketNumber
+    activeIncident
+      ? dataset.enrichedIncidents.filter(
+          (i) => i.ticketNumber === activeIncident.ticketNumber
         )
       : [];
 
@@ -86,47 +117,69 @@ export function DetailDrawer({
         </div>
 
         <div className="flex-1 overflow-y-auto px-6 py-5 space-y-6">
-          {selection.kind === 'incident' && (
+          {activeIncident && (
             <section className="space-y-3">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <h3 className="text-xs font-semibold text-slate-900">Detail Log Tiket</h3>
-                <span
-                  className={`text-xs font-medium ${
-                    selection.item.status === 'OPEN' ? 'text-red-700' : 'text-emerald-700'
-                  }`}
-                >
-                  {selection.item.status}
-                  {selection.item.isDuplicateLog ? ' · Log Duplikat' : ' · Log Utama'}
-                </span>
+                <div className="flex items-center gap-2">
+                  <span
+                    className={`text-xs font-medium ${
+                      activeIncident.status === 'OPEN' ? 'text-red-700' : 'text-emerald-700'
+                    }`}
+                  >
+                    {activeIncident.status}
+                    {activeIncident.isDuplicateLog ? ' · Log Duplikat' : ' · Log Utama'}
+                  </span>
+                  {activeIncident.status === 'OPEN' && (
+                    <button
+                      type="button"
+                      onClick={() => onCloseTicket(activeIncident.id)}
+                      className="inline-flex items-center gap-1 rounded bg-emerald-600 px-2.5 py-1 text-[11px] font-semibold text-white transition-colors hover:bg-emerald-700"
+                    >
+                      <Check className="h-3 w-3" />
+                      CLOSED
+                    </button>
+                  )}
+                  {overrideIds.has(activeIncident.id) && (
+                    <button
+                      type="button"
+                      onClick={() => onReopenTicket(activeIncident.id)}
+                      className="inline-flex items-center gap-1 rounded border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-700 transition-colors hover:bg-slate-50"
+                    >
+                      <RotateCcw className="h-3 w-3" />
+                      Buka Kembali
+                    </button>
+                  )}
+                </div>
               </div>
 
-              {(selection.item.hasConflictingTicketStatus ||
-                (!selection.item.isMatchedInBilling && !selection.item.isRegionFallbackMapped) ||
-                selection.item.isNoBillingParadox ||
-                selection.item.hasNameDiscrepancy) && (
+              {(activeIncident.hasConflictingTicketStatus ||
+                (!activeIncident.isMatchedInBilling && !activeIncident.isRegionFallbackMapped) ||
+                activeIncident.isNoBillingParadox ||
+                activeIncident.hasNameDiscrepancy) && (
                 <div className="rounded-md border border-amber-200 bg-amber-50/70 p-3.5 text-xs text-amber-900 space-y-1.5">
                   <div className="flex items-center gap-2 font-semibold">
                     <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-amber-700" />
                     Catatan rekonsiliasi terdeteksi
                   </div>
-                  {selection.item.hasConflictingTicketStatus && (
+                  {activeIncident.hasConflictingTicketStatus && (
                     <p>
-                      Konflik status tiket: {selection.item.ticketNumber} memiliki entri OPEN dan CLOSED sekaligus.
+                      Konflik status tiket: {activeIncident.ticketNumber} memiliki entri OPEN dan CLOSED sekaligus.
                     </p>
                   )}
-                  {!selection.item.isMatchedInBilling && !selection.item.isRegionFallbackMapped && (
+                  {!activeIncident.isMatchedInBilling && !activeIncident.isRegionFallbackMapped && (
                     <p>
-                      Site ID <span className="font-mono">{selection.item.siteId}</span> tidak ditemukan pada Master Data Site ({DATASET.reconciliationSummary.totalBillingRows} baris).
+                      Site ID <span className="font-mono">{activeIncident.siteId}</span> tidak ditemukan pada Master Data Site ({dataset.reconciliationSummary.totalBillingRows} baris).
                     </p>
                   )}
-                  {selection.item.isNoBillingParadox && (
+                  {activeIncident.isNoBillingParadox && (
                     <p>
-                      Jenis gangguan <span className="font-mono">NOBILLING_DOWN</span>, namun Site ID terdaftar di Master Site (Baris #{selection.item.primaryBilling?.no}).
+                      Jenis gangguan <span className="font-mono">NOBILLING_DOWN</span>, namun Site ID terdaftar di Master Site (Baris #{activeIncident.primaryBilling?.no}).
                     </p>
                   )}
-                  {selection.item.hasNameDiscrepancy && (
+                  {activeIncident.hasNameDiscrepancy && (
                     <p>
-                      Nama site berbeda: Tiket tertulis &ldquo;{selection.item.siteName}&rdquo;, Master Site tertulis &ldquo;{selection.item.primaryBilling?.siteName}&rdquo;.
+                      Nama site berbeda: Tiket tertulis &ldquo;{activeIncident.siteName}&rdquo;, Master Site tertulis &ldquo;{activeIncident.primaryBilling?.siteName}&rdquo;.
                     </p>
                   )}
                 </div>
@@ -135,41 +188,113 @@ export function DetailDrawer({
               <dl className="grid grid-cols-2 gap-x-4 gap-y-3 border-t border-slate-100 pt-3 text-sm">
                 <div>
                   <dt className="text-xs text-slate-500">Site ID</dt>
-                  <dd className="mt-0.5 font-mono text-slate-900">{selection.item.siteId}</dd>
+                  <dd className="mt-0.5 font-mono text-slate-900">{activeIncident.siteId}</dd>
                 </div>
                 <div>
                   <dt className="text-xs text-slate-500">Sub Code</dt>
                   <dd className="mt-0.5 font-mono text-slate-900">
-                    {selection.item.subCode || '—'}
+                    {activeIncident.subCode || '—'}
                   </dd>
                 </div>
                 <div>
                   <dt className="text-xs text-slate-500">Regional TSEL</dt>
-                  <dd className="mt-0.5 text-slate-900">{selection.item.regional}</dd>
+                  <dd className="mt-0.5 text-slate-900">{activeIncident.regional}</dd>
                 </div>
                 <div>
                   <dt className="text-xs text-slate-500">Jenis Gangguan</dt>
                   <dd className="mt-0.5 font-mono text-xs text-slate-900">
-                    {selection.item.incidentType}
+                    {activeIncident.incidentType}
                   </dd>
                 </div>
                 <div>
                   <dt className="text-xs text-slate-500">Klasifikasi Penyebab (RFO)</dt>
-                  <dd className="mt-0.5 text-slate-900">{selection.item.rfoCategory}</dd>
+                  <dd className="mt-0.5 text-slate-900">{activeIncident.rfoCategory}</dd>
                 </div>
                 <div>
                   <dt className="text-xs text-slate-500">Last Online</dt>
                   <dd className="mt-0.5 font-mono text-xs tabular-nums text-slate-900">
-                    {selection.item.lastOnline || '—'}
+                    {activeIncident.lastOnline || '—'}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-xs text-slate-500">Waktu Close (Tgl &amp; Jam)</dt>
+                  <dd className="mt-0.5 font-mono text-xs tabular-nums text-slate-900">
+                    {activeIncident.closedAt || '—'}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-xs text-slate-500">Durasi MTTR (Jam)</dt>
+                  <dd className="mt-0.5 font-mono text-xs tabular-nums font-semibold text-amber-700">
+                    {activeIncident.mttrHours !== null && activeIncident.mttrHours !== undefined
+                      ? `${activeIncident.mttrHours.toFixed(2).replace('.', ',')} Jam`
+                      : '—'}
                   </dd>
                 </div>
                 <div className="col-span-2">
                   <dt className="text-xs text-slate-500">RFO / Update Terakhir</dt>
                   <dd className="mt-1 text-sm leading-relaxed text-slate-800">
-                    {selection.item.rfoDetail || '—'}
+                    {activeIncident.rfoDetail || '—'}
                   </dd>
                 </div>
               </dl>
+
+              {overrideIds.has(activeIncident.id) && (
+                <div className="rounded-md border border-emerald-200 bg-emerald-50/50 p-3.5 space-y-2.5 text-xs">
+                  <div className="font-semibold text-emerald-900">
+                    Sesuaikan Waktu Close &amp; Durasi MTTR (Jam)
+                  </div>
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                    <div>
+                      <label className="block text-[11px] font-medium text-emerald-900 mb-1">
+                        Waktu Close (YYYY-MM-DD HH:mm:ss)
+                      </label>
+                      <input
+                        type="text"
+                        value={editClosedAt}
+                        onChange={(e) => {
+                          setEditClosedAt(e.target.value);
+                          const auto = computeMttrHours(activeIncident.lastOnline, e.target.value);
+                          if (auto !== null) setEditMttr(String(auto));
+                        }}
+                        placeholder="2026-12-22 23:30:00"
+                        className="w-full rounded border border-emerald-300 bg-white px-2.5 py-1.5 font-mono text-xs text-slate-900 focus:border-emerald-600 focus:outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-medium text-emerald-900 mb-1">
+                        Durasi MTTR (Jam)
+                      </label>
+                      <input
+                        type="number"
+                        step="0.01"
+                        min="0"
+                        value={editMttr}
+                        onChange={(e) => setEditMttr(e.target.value)}
+                        placeholder={activeIncident.lastOnline ? 'Otomatis' : 'Contoh: 4.5'}
+                        className="w-full rounded border border-emerald-300 bg-white px-2.5 py-1.5 font-mono text-xs text-slate-900 focus:border-emerald-600 focus:outline-none"
+                      />
+                    </div>
+                  </div>
+                  <div className="flex justify-end">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const parsed = editMttr.trim() === '' ? null : Number(editMttr);
+                        onUpdateTicketMeta(
+                          activeIncident.id,
+                          editClosedAt.trim(),
+                          parsed !== null && !Number.isNaN(parsed) && parsed >= 0
+                            ? Math.round(parsed * 100) / 100
+                            : null
+                        );
+                      }}
+                      className="rounded bg-emerald-700 px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-emerald-800"
+                    >
+                      Simpan Perubahan
+                    </button>
+                  </div>
+                </div>
+              )}
             </section>
           )}
 
@@ -221,10 +346,10 @@ export function DetailDrawer({
                   <CheckCircle2 className="h-3.5 w-3.5" />
                   Terdaftar ({billingMatches.length})
                 </span>
-              ) : siteId && DATASET.siteSummaries.find((s) => s.siteId === siteId)?.isRegionFallbackMapped ? (
+              ) : siteId && dataset.siteSummaries.find((s) => s.siteId === siteId)?.isRegionFallbackMapped ? (
                 <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700">
                   <CheckCircle2 className="h-3.5 w-3.5" />
-                  Region: {DATASET.siteSummaries.find((s) => s.siteId === siteId)?.resolvedCnopRegion}
+                  Region: {dataset.siteSummaries.find((s) => s.siteId === siteId)?.resolvedCnopRegion}
                 </span>
               ) : (
                 <span className="inline-flex items-center gap-1 text-xs font-medium text-red-700">
@@ -302,9 +427,9 @@ export function DetailDrawer({
                   </dl>
                 ))}
               </div>
-            ) : siteId && DATASET.siteSummaries.find((s) => s.siteId === siteId)?.isRegionFallbackMapped ? (
+            ) : siteId && dataset.siteSummaries.find((s) => s.siteId === siteId)?.isRegionFallbackMapped ? (
               <p className="rounded-md border border-emerald-200 bg-emerald-50/60 p-3.5 text-xs leading-relaxed text-emerald-900">
-                Site ID <span className="font-mono font-semibold">{siteId}</span> ({DATASET.siteSummaries.find((s) => s.siteId === siteId)?.ticketRegionals.join(', ')}) telah dipetakan ke Region CNOP <span className="font-semibold">{DATASET.siteSummaries.find((s) => s.siteId === siteId)?.resolvedCnopRegion}</span>. Baris detail provider/hub belum ada pada file Master Data CNOP ({DATASET.reconciliationSummary.totalBillingRows} baris).
+                Site ID <span className="font-mono font-semibold">{siteId}</span> ({dataset.siteSummaries.find((s) => s.siteId === siteId)?.ticketRegionals.join(', ')}) telah dipetakan ke Region CNOP <span className="font-semibold">{dataset.siteSummaries.find((s) => s.siteId === siteId)?.resolvedCnopRegion}</span>. Baris detail provider/hub belum ada pada file Master Data CNOP ({dataset.reconciliationSummary.totalBillingRows} baris).
               </p>
             ) : (
               <p className="rounded-md border border-red-200 bg-red-50/60 p-3.5 text-xs leading-relaxed text-red-900">

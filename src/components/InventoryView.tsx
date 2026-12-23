@@ -1,16 +1,17 @@
 import { useMemo, useState } from 'react';
 import { ArrowUpDown, Download, RotateCcw, Search } from 'lucide-react';
-import { DATASET, computeInventoryStats, exportInventoryCsv } from '../data/analytics';
+import { computeInventoryStats, exportInventoryCsv, type DatasetBundle } from '../data/analytics';
 import { BILLING_SUMMARY_ROW } from '../data/rawData';
 import type { EnrichedBillingSite } from '../types';
 
 interface InventoryViewProps {
+  dataset: DatasetBundle;
   onSelectBilling: (item: EnrichedBillingSite) => void;
 }
 
 type SortKey = 'no' | 'siteId' | 'siteName' | 'provider' | 'region' | 'farSiteHub' | 'incidentCount';
 
-export function InventoryView({ onSelectBilling }: InventoryViewProps) {
+export function InventoryView({ dataset, onSelectBilling }: InventoryViewProps) {
   const [search, setSearch] = useState('');
   const [provider, setProvider] = useState('ALL');
   const [region, setRegion] = useState('ALL');
@@ -20,7 +21,7 @@ export function InventoryView({ onSelectBilling }: InventoryViewProps) {
   const [sortKey, setSortKey] = useState<SortKey>('no');
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc');
 
-  const inventoryStats = useMemo(() => computeInventoryStats(), []);
+  const inventoryStats = useMemo(() => computeInventoryStats(dataset), [dataset]);
 
   const toggleSort = (key: SortKey) => {
     if (sortKey === key) {
@@ -34,7 +35,7 @@ export function InventoryView({ onSelectBilling }: InventoryViewProps) {
   const filteredRows = useMemo(() => {
     const q = search.trim().toLowerCase();
 
-    const rows = DATASET.enrichedBillingSites.filter((row) => {
+    const rows = dataset.enrichedBillingSites.filter((row) => {
       if (provider !== 'ALL' && row.provider !== provider) return false;
       if (region !== 'ALL' && row.region !== region) return false;
       if (hub !== 'ALL' && row.farSiteHub !== hub) return false;
@@ -73,7 +74,7 @@ export function InventoryView({ onSelectBilling }: InventoryViewProps) {
       }
       return String(a[sortKey]).localeCompare(String(b[sortKey])) * mul;
     });
-  }, [search, provider, region, hub, activityFilter, sortKey, sortDir]);
+  }, [search, provider, region, hub, activityFilter, sortKey, sortDir, dataset]);
 
   const resetFilters = () => {
     setSearch('');
@@ -99,8 +100,8 @@ export function InventoryView({ onSelectBilling }: InventoryViewProps) {
             Master Data Site CNOP
           </h1>
           <p className="mt-1 text-sm text-slate-700 tabular-nums">
-            Menampilkan {filteredRows.length} dari {DATASET.enrichedBillingSites.length} Master Site ·{' '}
-            {DATASET.uniqueBillingSiteIdCount} Site ID unik · {DATASET.matchedSites.length} site memiliki riwayat tiket
+            Menampilkan {filteredRows.length} dari {dataset.enrichedBillingSites.length} Master Site ·{' '}
+            {dataset.uniqueBillingSiteIdCount} Site ID unik · {dataset.matchedSites.length} site memiliki riwayat tiket
           </p>
         </div>
 

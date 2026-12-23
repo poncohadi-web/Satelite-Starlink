@@ -22,7 +22,15 @@ export interface IncidentRecord {
   rfoCategory: RfoCategory;
   rfoDetail: string;
   lastOnline: string;
+  closedAt?: string;
+  mttrHours?: number | null;
   isDuplicateLog: boolean;
+}
+
+export interface TicketClosureOverride {
+  status: IncidentStatus;
+  closedAt: string;
+  mttrHours: number | null;
 }
 
 export interface BillingSiteRecord {
@@ -82,7 +90,16 @@ export interface SiteAuditSummary {
   incidents: IncidentRecord[];
 }
 
-export type NavSection = 'overview' | 'incidents' | 'inventory';
+export type NavSection = 'overview' | 'incidents' | 'inventory' | 'upload';
+
+export interface UploadMeta {
+  ticketsFile?: string;
+  ticketsUpdatedAt?: string;
+  ticketsCount?: number;
+  billingFile?: string;
+  billingUpdatedAt?: string;
+  billingCount?: number;
+}
 
 export interface IncidentFilterState {
   search: string;
