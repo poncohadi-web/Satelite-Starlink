@@ -517,8 +517,7 @@ export default function App() {
             </span>
           </div>
           <div>
-            {dataset.reconciliationSummary.totalBillingRows} Master Site ·{' '}
-            {dataset.reconciliationSummary.totalTicketSiteCount} terdampak
+            {dataset.reconciliationSummary.totalBillingRows} Master Site
           </div>
         </div>
       </aside>
