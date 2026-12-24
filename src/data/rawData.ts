@@ -25,10 +25,12 @@ export const INCIDENT_RECORDS: IncidentRecord[] = [
     "siteName": "LUANG",
     "regional": "REGTSEL11",
     "incidentType": "DOWN",
-    "status": "OPEN",
+    "status": "CLOSED",
     "rfoCategory": "Power",
-    "rfoDetail": "Masih hubungi PIC, indikasi power",
-    "lastOnline": "2026-12-21 04:41:27",
+    "rfoDetail": "Issue Power",
+    "lastOnline": "2026-11-12 08:58:59",
+    "closedAt": "2026-11-23 14:09:49",
+    "mttrHours": 269.18,
     "isDuplicateLog": false
   },
   {
