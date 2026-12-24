@@ -102,8 +102,9 @@ export const INCIDENT_RECORDS: IncidentRecord[] = [
     "status": "CLOSED",
     "rfoCategory": "No Action",
     "rfoDetail": "No Action",
-    "lastOnline": "",
+    "lastOnline": "2026-12-21 11:28:19",
     "closedAt": "2026-12-21 14:05:28",
+    "mttrHours": 2.62,
     "isDuplicateLog": false
   },
   {
