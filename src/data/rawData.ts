@@ -55,10 +55,12 @@ export const INCIDENT_RECORDS: IncidentRecord[] = [
     "siteName": "SAMUYA",
     "regional": "REGTSEL9",
     "incidentType": "DOWN",
-    "status": "OPEN",
-    "rfoCategory": "PIC/Akses Lokasi",
-    "rfoDetail": "On koordinasi dengan pic terlebih dulu.",
+    "status": "CLOSED",
+    "rfoCategory": "Power",
+    "rfoDetail": "MCB Trip",
     "lastOnline": "2026-12-17 08:46:09",
+    "closedAt": "2026-12-24 13:40:28",
+    "mttrHours": 172.91,
     "isDuplicateLog": false
   },
   {
@@ -97,10 +99,11 @@ export const INCIDENT_RECORDS: IncidentRecord[] = [
     "siteName": "SUMANGA",
     "regional": "REGTSEL9",
     "incidentType": "DOWN",
-    "status": "OPEN",
-    "rfoCategory": "Cuaca/Sinyal",
-    "rfoDetail": "KIT online, signal quality drop indikasi cuaca buruk",
+    "status": "CLOSED",
+    "rfoCategory": "No Action",
+    "rfoDetail": "No Action",
     "lastOnline": "",
+    "closedAt": "2026-12-21 14:05:28",
     "isDuplicateLog": false
   },
   {
@@ -139,10 +142,12 @@ export const INCIDENT_RECORDS: IncidentRecord[] = [
     "siteName": "LUANG",
     "regional": "REGTSEL11",
     "incidentType": "DOWN",
-    "status": "OPEN",
-    "rfoCategory": "PIC/Akses Lokasi",
-    "rfoDetail": "Sedang di koordinasikan dengan PIC",
+    "status": "CLOSED",
+    "rfoCategory": "Power",
+    "rfoDetail": "Issue Power",
     "lastOnline": "2026-12-22 14:29:42",
+    "closedAt": "2026-12-24 08:15:04",
+    "mttrHours": 41.76,
     "isDuplicateLog": false
   },
   {
