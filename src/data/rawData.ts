@@ -85,10 +85,12 @@ export const INCIDENT_RECORDS: IncidentRecord[] = [
     "siteName": "GANE LUAR",
     "regional": "REGTSEL9",
     "incidentType": "DOWN",
-    "status": "OPEN",
-    "rfoCategory": "PIC/Akses Lokasi",
-    "rfoDetail": "Untuk pic masih diluar akan balik hari Kamis untuk pengecekan.",
+    "status": "CLOSED",
+    "rfoCategory": "Power",
+    "rfoDetail": "Issue power, info PIC sebelumnya di lokasi Power dan Panel Surya offline",
     "lastOnline": "2026-12-17 09:27:39",
+    "closedAt": "2026-12-24 12:31:40",
+    "mttrHours": 171.07,
     "isDuplicateLog": false
   },
   {
