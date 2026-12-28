@@ -430,6 +430,46 @@ export function DetailDrawer({
                         {b.farSiteId ? ` (${b.farSiteId})` : ''}
                       </dd>
                     </div>
+                    {(b.activationDate !== undefined || b.remark) && (
+                      <div>
+                        <dt className="text-slate-500 dark:text-slate-400">Aktivasi Date</dt>
+                        <dd className="mt-0.5 font-mono text-slate-900 dark:text-slate-100">
+                          {b.activationDate || (
+                            <span className="font-sans text-amber-700 dark:text-amber-400">Belum Aktivasi</span>
+                          )}
+                        </dd>
+                      </div>
+                    )}
+                    {(b.dlMbps !== undefined || b.ulMbps !== undefined || b.aggMbps !== undefined) && (
+                      <div>
+                        <dt className="text-slate-500 dark:text-slate-400">Bandwidth (DL / UL / Agg)</dt>
+                        <dd className="mt-0.5 font-mono text-slate-900 dark:text-slate-100">
+                          {b.dlMbps ?? '—'} / {b.ulMbps ?? '—'} / {b.aggMbps ?? '—'} Mbps
+                        </dd>
+                      </div>
+                    )}
+                    {(b.satellite || b.service) && (
+                      <div>
+                        <dt className="text-slate-500 dark:text-slate-400">Satelit · Service</dt>
+                        <dd className="mt-0.5 text-slate-900 dark:text-slate-100">
+                          {[b.satellite, b.service].filter(Boolean).join(' · ')}
+                        </dd>
+                      </div>
+                    )}
+                    {b.remark && (
+                      <div>
+                        <dt className="text-slate-500 dark:text-slate-400">Remark</dt>
+                        <dd className="mt-0.5 font-medium text-blue-700 dark:text-sky-400">{b.remark}</dd>
+                      </div>
+                    )}
+                    {b.orderNumber && (
+                      <div className="col-span-2">
+                        <dt className="text-slate-500 dark:text-slate-400">No. Surat Order</dt>
+                        <dd className="mt-0.5 font-mono text-[11px] text-slate-900 dark:text-slate-100">
+                          {b.orderNumber}
+                        </dd>
+                      </div>
+                    )}
                   </dl>
                 ))}
               </div>

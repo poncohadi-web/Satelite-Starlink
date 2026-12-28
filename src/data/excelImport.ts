@@ -307,7 +307,15 @@ export function parseBillingSheet(
   const idxSiteName = findHeaderIndex(headers, ['site name', 'nama site', 'nama']);
   const idxFarSiteId = findHeaderIndex(headers, ['far site id', 'far id']);
   const idxFarSiteName = findHeaderIndex(headers, ['far site name', 'far name']);
-  const idxHub = findHeaderIndex(headers, ['far end hub', 'far site hub', 'hub', 'gateway']);
+  const idxHub = findHeaderIndex(headers, ['far end hub', 'far site hub', 'controller', 'hub', 'gateway']);
+  const idxActivation = findHeaderIndex(headers, ['aktivasi date', 'tanggal aktivasi', 'activation date', 'aktivasi']);
+  const idxDl = findHeaderIndex(headers, ['dl mbps', 'dl/mbps', 'dl/ mbps', 'download', 'dl']);
+  const idxUl = findHeaderIndex(headers, ['ul mbps', 'ul/mbps', 'ul/ mbps', 'upload', 'ul']);
+  const idxAgg = findHeaderIndex(headers, ['agg mbps', 'agg (mbps)', 'agg', 'total bandwidth']);
+  const idxSatellite = findHeaderIndex(headers, ['satelit', 'satellite']);
+  const idxService = findHeaderIndex(headers, ['service', 'layanan']);
+  const idxRemark = findHeaderIndex(headers, ['remark', 'keterangan', 'catatan']);
+  const idxOrder = findHeaderIndex(headers, ['no surat order', 'surat order', 'order number', 'no order']);
 
   const matchedColumns: Array<{ field: string; header: string }> = [];
   const track = (field: string, idx: number) => {
@@ -319,6 +327,14 @@ export function parseBillingSheet(
   track('Site ID', idxSiteId);
   track('Nama Site', idxSiteName);
   track('Far End Hub', idxHub);
+  track('Aktivasi Date', idxActivation);
+  track('DL (Mbps)', idxDl);
+  track('UL (Mbps)', idxUl);
+  track('Agg (Mbps)', idxAgg);
+  track('Satelit', idxSatellite);
+  track('Service', idxService);
+  track('Remark', idxRemark);
+  track('No. Surat Order', idxOrder);
 
   if (idxSiteId === -1 && idxSiteName === -1) {
     warnings.push('Kolom Site ID maupun Nama Site tidak ditemukan.');
@@ -340,6 +356,9 @@ export function parseBillingSheet(
     const parsedNo = idxNo !== -1 ? Number(cellToString(rawRow[idxNo])) : NaN;
     const farSiteHub = idxHub !== -1 ? cellToString(rawRow[idxHub]) : '';
     const farSiteName = idxFarSiteName !== -1 ? cellToString(rawRow[idxFarSiteName]) : farSiteHub;
+    const dlMbps = idxDl !== -1 ? cellToNumberOrNull(rawRow[idxDl]) : null;
+    const ulMbps = idxUl !== -1 ? cellToNumberOrNull(rawRow[idxUl]) : null;
+    const aggMbps = idxAgg !== -1 ? cellToNumberOrNull(rawRow[idxAgg]) : null;
 
     rows.push({
       no: Number.isFinite(parsedNo) && parsedNo > 0 ? Math.floor(parsedNo) : i + 1,
@@ -353,6 +372,14 @@ export function parseBillingSheet(
       farSiteId: idxFarSiteId !== -1 ? cellToString(rawRow[idxFarSiteId]) : '',
       farSiteName,
       farSiteHub,
+      ...(idxActivation !== -1 ? { activationDate: cellToString(rawRow[idxActivation]) } : {}),
+      ...(dlMbps !== null ? { dlMbps } : {}),
+      ...(ulMbps !== null ? { ulMbps } : {}),
+      ...(aggMbps !== null ? { aggMbps } : {}),
+      ...(idxSatellite !== -1 ? { satellite: cellToString(rawRow[idxSatellite]) } : {}),
+      ...(idxService !== -1 ? { service: cellToString(rawRow[idxService]) } : {}),
+      ...(idxRemark !== -1 ? { remark: cellToString(rawRow[idxRemark]) } : {}),
+      ...(idxOrder !== -1 ? { orderNumber: cellToString(rawRow[idxOrder]) } : {}),
     });
   });
 
@@ -401,6 +428,14 @@ export function downloadBillingTemplateXlsx(sites: BillingSiteRecord[]) {
     'Far Site ID': s.farSiteId,
     'Far Site Name': s.farSiteName,
     'Far End Hub': s.farSiteHub,
+    'Aktivasi Date': s.activationDate ?? '',
+    'DL (Mbps)': s.dlMbps ?? '',
+    'UL (Mbps)': s.ulMbps ?? '',
+    'Agg (Mbps)': s.aggMbps ?? '',
+    Satelit: s.satellite ?? '',
+    Service: s.service ?? '',
+    Remark: s.remark ?? '',
+    'No. Surat Order': s.orderNumber ?? '',
   }));
   const ws = XLSX.utils.json_to_sheet(data);
   const wb = XLSX.utils.book_new();

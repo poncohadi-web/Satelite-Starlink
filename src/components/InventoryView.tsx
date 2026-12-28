@@ -9,7 +9,19 @@ interface InventoryViewProps {
   onSelectBilling: (item: EnrichedBillingSite) => void;
 }
 
-type SortKey = 'no' | 'siteId' | 'siteName' | 'provider' | 'region' | 'farSiteHub' | 'incidentCount';
+type SortKey =
+  | 'no'
+  | 'siteId'
+  | 'siteName'
+  | 'provider'
+  | 'region'
+  | 'farSiteHub'
+  | 'activationDate'
+  | 'dlMbps'
+  | 'ulMbps'
+  | 'aggMbps'
+  | 'remark'
+  | 'incidentCount';
 
 export function InventoryView({ dataset, onSelectBilling }: InventoryViewProps) {
   const [search, setSearch] = useState('');
@@ -57,8 +69,14 @@ export function InventoryView({ dataset, onSelectBilling }: InventoryViewProps) 
           row.siteName,
           row.provider,
           row.region,
+          row.regionRaw,
           row.farSiteId,
           row.farSiteHub,
+          row.activationDate ?? '',
+          row.satellite ?? '',
+          row.service ?? '',
+          row.remark ?? '',
+          row.orderNumber ?? '',
         ]
           .join(' ')
           .toLowerCase();
@@ -69,10 +87,18 @@ export function InventoryView({ dataset, onSelectBilling }: InventoryViewProps) 
 
     return rows.sort((a, b) => {
       const mul = sortDir === 'asc' ? 1 : -1;
-      if (sortKey === 'no' || sortKey === 'incidentCount') {
-        return (a[sortKey] - b[sortKey]) * mul;
+      if (
+        sortKey === 'no' ||
+        sortKey === 'incidentCount' ||
+        sortKey === 'dlMbps' ||
+        sortKey === 'ulMbps' ||
+        sortKey === 'aggMbps'
+      ) {
+        const av = a[sortKey] ?? -1;
+        const bv = b[sortKey] ?? -1;
+        return (av - bv) * mul;
       }
-      return String(a[sortKey]).localeCompare(String(b[sortKey])) * mul;
+      return String(a[sortKey] ?? '').localeCompare(String(b[sortKey] ?? '')) * mul;
     });
   }, [search, provider, region, hub, activityFilter, sortKey, sortDir, dataset]);
 
@@ -136,7 +162,7 @@ export function InventoryView({ dataset, onSelectBilling }: InventoryViewProps) 
               type="search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Cari Site ID, nama site, far end hub, atau provider..."
+              placeholder="Cari Site ID, nama site, hub, remark, atau No. Surat Order..."
               className="w-full rounded-md border border-slate-300 bg-white py-2 pl-9 pr-3 text-xs text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-sky-500"
             />
           </div>
@@ -281,7 +307,7 @@ export function InventoryView({ dataset, onSelectBilling }: InventoryViewProps) 
                     <ArrowUpDown className="h-3 w-3" />
                   </button>
                 </th>
-                <th className="px-3 py-2.5">
+                <th className="px-3 py-2.5 whitespace-nowrap">
                   <button
                     type="button"
                     onClick={() => toggleSort('farSiteHub')}
@@ -291,7 +317,60 @@ export function InventoryView({ dataset, onSelectBilling }: InventoryViewProps) 
                     <ArrowUpDown className="h-3 w-3" />
                   </button>
                 </th>
-                <th className="px-4 py-2.5 text-right">
+                <th className="px-3 py-2.5 whitespace-nowrap">
+                  <button
+                    type="button"
+                    onClick={() => toggleSort('activationDate')}
+                    className="inline-flex items-center gap-1 hover:text-slate-900 dark:hover:text-white"
+                  >
+                    Aktivasi Date
+                    <ArrowUpDown className="h-3 w-3" />
+                  </button>
+                </th>
+                <th className="px-3 py-2.5 text-right whitespace-nowrap">
+                  <button
+                    type="button"
+                    onClick={() => toggleSort('dlMbps')}
+                    className="inline-flex items-center gap-1 hover:text-slate-900 dark:hover:text-white"
+                  >
+                    DL (Mbps)
+                    <ArrowUpDown className="h-3 w-3" />
+                  </button>
+                </th>
+                <th className="px-3 py-2.5 text-right whitespace-nowrap">
+                  <button
+                    type="button"
+                    onClick={() => toggleSort('ulMbps')}
+                    className="inline-flex items-center gap-1 hover:text-slate-900 dark:hover:text-white"
+                  >
+                    UL (Mbps)
+                    <ArrowUpDown className="h-3 w-3" />
+                  </button>
+                </th>
+                <th className="px-3 py-2.5 text-right whitespace-nowrap">
+                  <button
+                    type="button"
+                    onClick={() => toggleSort('aggMbps')}
+                    className="inline-flex items-center gap-1 hover:text-slate-900 dark:hover:text-white"
+                  >
+                    Agg (Mbps)
+                    <ArrowUpDown className="h-3 w-3" />
+                  </button>
+                </th>
+                <th className="px-3 py-2.5 whitespace-nowrap">Satelit</th>
+                <th className="px-3 py-2.5 whitespace-nowrap">Service</th>
+                <th className="px-3 py-2.5 whitespace-nowrap">
+                  <button
+                    type="button"
+                    onClick={() => toggleSort('remark')}
+                    className="inline-flex items-center gap-1 hover:text-slate-900 dark:hover:text-white"
+                  >
+                    Remark
+                    <ArrowUpDown className="h-3 w-3" />
+                  </button>
+                </th>
+                <th className="px-3 py-2.5 whitespace-nowrap">No. Surat Order</th>
+                <th className="px-4 py-2.5 text-right whitespace-nowrap">
                   <button
                     type="button"
                     onClick={() => toggleSort('incidentCount')}
@@ -301,7 +380,7 @@ export function InventoryView({ dataset, onSelectBilling }: InventoryViewProps) 
                     <ArrowUpDown className="h-3 w-3" />
                   </button>
                 </th>
-                <th className="px-4 py-2.5">Kondisi Saat Ini</th>
+                <th className="px-4 py-2.5 whitespace-nowrap">Kondisi Saat Ini</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -313,13 +392,21 @@ export function InventoryView({ dataset, onSelectBilling }: InventoryViewProps) 
                   <td className="px-3 py-2.5 font-mono">{BILLING_SUMMARY_ROW.siteId}</td>
                   <td className="px-3 py-2.5">{BILLING_SUMMARY_ROW.siteName}</td>
                   <td className="px-3 py-2.5">{BILLING_SUMMARY_ROW.farSiteHub}</td>
+                  <td className="px-3 py-2.5 text-center font-mono">—</td>
+                  <td className="px-3 py-2.5 text-right font-mono">—</td>
+                  <td className="px-3 py-2.5 text-right font-mono">—</td>
+                  <td className="px-3 py-2.5 text-right font-mono">—</td>
+                  <td className="px-3 py-2.5">—</td>
+                  <td className="px-3 py-2.5">—</td>
+                  <td className="px-3 py-2.5">—</td>
+                  <td className="px-3 py-2.5">—</td>
                   <td className="px-4 py-2.5 text-right font-mono">—</td>
-                  <td className="px-4 py-2.5 text-[11px]">Baris ringkasan dikecualikan</td>
+                  <td className="px-4 py-2.5 text-[11px] whitespace-nowrap">Baris ringkasan dikecualikan</td>
                 </tr>
               )}
               {filteredRows.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="px-6 py-12 text-center">
+                  <td colSpan={16} className="px-6 py-12 text-center">
                     <p className="text-sm font-medium text-slate-900 dark:text-slate-100">
                       Tidak ada Master Site yang cocok dengan filter
                     </p>
@@ -339,13 +426,16 @@ export function InventoryView({ dataset, onSelectBilling }: InventoryViewProps) 
                   if (row.isBlankSiteId) notes.push('Site ID kosong');
                   if (row.isDuplicateSiteId) notes.push('Site ID duplikat');
                   if (row.hasRegionWhitespace) notes.push('Spasi dirapikan');
+                  const isPendingActivation = row.remark === 'New Link' && !row.activationDate;
 
                   return (
                     <tr
                       key={row.no}
                       onClick={() => onSelectBilling(row)}
                       className={`cursor-pointer transition-colors hover:bg-slate-50 dark:hover:bg-slate-800/60 ${
-                        row.isBlankSiteId ? 'bg-amber-50/35 dark:bg-amber-950/25' : ''
+                        row.isBlankSiteId || isPendingActivation
+                          ? 'bg-amber-50/50 dark:bg-amber-950/30'
+                          : ''
                       }`}
                     >
                       <td className="px-4 py-2.5 font-mono tabular-nums text-slate-500 dark:text-slate-400">
@@ -371,6 +461,42 @@ export function InventoryView({ dataset, onSelectBilling }: InventoryViewProps) 
                           </span>
                         ) : null}
                       </td>
+                      <td className="px-3 py-2.5 font-mono tabular-nums whitespace-nowrap text-slate-700 dark:text-slate-300">
+                        {row.activationDate ? (
+                          row.activationDate
+                        ) : isPendingActivation ? (
+                          <span className="text-amber-700 dark:text-amber-400 font-sans text-[11px] font-medium">
+                            Belum Aktivasi
+                          </span>
+                        ) : (
+                          <span className="text-slate-400 dark:text-slate-500">—</span>
+                        )}
+                      </td>
+                      <td className="px-3 py-2.5 text-right font-mono tabular-nums whitespace-nowrap text-slate-700 dark:text-slate-300">
+                        {row.dlMbps ?? <span className="text-slate-400 dark:text-slate-500">—</span>}
+                      </td>
+                      <td className="px-3 py-2.5 text-right font-mono tabular-nums whitespace-nowrap text-slate-700 dark:text-slate-300">
+                        {row.ulMbps ?? <span className="text-slate-400 dark:text-slate-500">—</span>}
+                      </td>
+                      <td className="px-3 py-2.5 text-right font-mono font-medium tabular-nums whitespace-nowrap text-slate-900 dark:text-slate-100">
+                        {row.aggMbps ?? <span className="font-normal text-slate-400 dark:text-slate-500">—</span>}
+                      </td>
+                      <td className="px-3 py-2.5 whitespace-nowrap text-slate-700 dark:text-slate-300">
+                        {row.satellite || <span className="text-slate-400 dark:text-slate-500">—</span>}
+                      </td>
+                      <td className="px-3 py-2.5 whitespace-nowrap text-slate-700 dark:text-slate-300">
+                        {row.service || <span className="text-slate-400 dark:text-slate-500">—</span>}
+                      </td>
+                      <td className="px-3 py-2.5 whitespace-nowrap">
+                        {row.remark ? (
+                          <span className="font-medium text-blue-700 dark:text-sky-400">{row.remark}</span>
+                        ) : (
+                          <span className="text-slate-400 dark:text-slate-500">—</span>
+                        )}
+                      </td>
+                      <td className="px-3 py-2.5 font-mono text-[11px] whitespace-nowrap text-slate-600 dark:text-slate-400">
+                        {row.orderNumber || <span className="text-slate-400 dark:text-slate-500">—</span>}
+                      </td>
                       <td
                         className={`px-4 py-2.5 text-right font-mono tabular-nums whitespace-nowrap ${
                           row.incidentCount > 0 ? 'font-semibold text-blue-700 dark:text-sky-400' : 'text-slate-400 dark:text-slate-500'
@@ -382,6 +508,10 @@ export function InventoryView({ dataset, onSelectBilling }: InventoryViewProps) 
                         {row.openIncidentCount > 0 ? (
                           <span className="font-semibold text-red-700 dark:text-red-400">
                             Gangguan ({row.openIncidentCount} OPEN)
+                          </span>
+                        ) : isPendingActivation ? (
+                          <span className="text-[11px] font-medium text-amber-800 dark:text-amber-400">
+                            Menunggu Aktivasi
                           </span>
                         ) : notes.length > 0 ? (
                           <span className="text-[11px] text-amber-800 dark:text-amber-400">

@@ -45,6 +45,14 @@ export interface BillingSiteRecord {
   farSiteId: string;
   farSiteName: string;
   farSiteHub: string;
+  activationDate?: string;
+  dlMbps?: number;
+  ulMbps?: number;
+  aggMbps?: number;
+  satellite?: string;
+  service?: string;
+  remark?: string;
+  orderNumber?: string;
 }
 
 export interface CrossReferencedIncident extends IncidentRecord {

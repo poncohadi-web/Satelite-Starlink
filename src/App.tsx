@@ -303,6 +303,14 @@ export default function App() {
       farSiteId: s.farSiteId,
       farSiteName: s.farSiteName,
       farSiteHub: s.farSiteHub,
+      activationDate: s.activationDate,
+      dlMbps: s.dlMbps,
+      ulMbps: s.ulMbps,
+      aggMbps: s.aggMbps,
+      satellite: s.satellite,
+      service: s.service,
+      remark: s.remark,
+      orderNumber: s.orderNumber,
     }));
     const bySite = new Map<string, number>();
     current.forEach((s, idx) => {
