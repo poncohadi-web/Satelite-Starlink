@@ -133,10 +133,12 @@ export const INCIDENT_RECORDS: IncidentRecord[] = [
     "siteName": "PRUDA",
     "regional": "REGTSEL7",
     "incidentType": "DOWN",
-    "status": "OPEN",
-    "rfoCategory": "Perangkat/Config",
-    "rfoDetail": "Port 5 ke arah BTS tidak connect & KIT Termonitor online, Di sisi BTS terdetek masih Down dan request visual check untuk indikator BTS nya",
+    "status": "CLOSED",
+    "rfoCategory": "No Action",
+    "rfoDetail": "No Action",
     "lastOnline": "2026-12-23 15:11:37",
+    "closedAt": "2026-12-24 15:01:00",
+    "mttrHours": 23.82,
     "isDuplicateLog": false
   },
   {
