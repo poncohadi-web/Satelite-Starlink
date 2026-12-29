@@ -166,8 +166,8 @@ export const INCIDENT_RECORDS: IncidentRecord[] = [
     "regional": "REGTSEL11",
     "incidentType": "DOWN",
     "status": "OPEN",
-    "rfoCategory": "Power",
-    "rfoDetail": "Saat ini perangkat offline, info PIC baterai power dilokasi DROP",
+    "rfoCategory": "PIC/Akses Lokasi",
+    "rfoDetail": "Saat ini perangkat offline, info PIC baterai power dilokasi DROP | Update: Info dari PIC perangkat offline/padam karena dirusak oleh ODGJ, PIC belum dapat membantu pengecekan kelokasi karena ODGJ dilokasi membawa senjata tajam dan proses penanganan aparat setempat dan sudah dalam koordinasi dengan aparat desa setempat.",
     "lastOnline": "2026-12-22 15:19:31",
     "isDuplicateLog": false
   },
@@ -195,7 +195,7 @@ export const INCIDENT_RECORDS: IncidentRecord[] = [
     "incidentType": "DOWN",
     "status": "OPEN",
     "rfoCategory": "PIC/Akses Lokasi",
-    "rfoDetail": "Saat ini planning kunjungan teknisi ke lokasi, teknisi masih menunggu jadwal transportasi ke lokasi",
+    "rfoDetail": "Saat ini planning kunjungan teknisi ke lokasi, teknisi masih menunggu jadwal transportasi ke lokasi | Update: Transportasi kelokasi penuh dan info dari teknisi hanya dapat diakses via laut (kapal). Info dari teknisi estimasi ada tiket kapal kembali sekitar tanggal 6 januari.",
     "lastOnline": "2026-12-22 15:21:49",
     "isDuplicateLog": false
   },
@@ -479,10 +479,12 @@ export const INCIDENT_RECORDS: IncidentRecord[] = [
     "siteName": "LONG LAYU",
     "regional": "REGTSEL8",
     "incidentType": "DOWN",
-    "status": "OPEN",
-    "rfoCategory": "Monitoring/Auto-UP",
-    "rfoDetail": "Starlink termonitor online dan normal",
+    "status": "CLOSED",
+    "rfoCategory": "No Action",
+    "rfoDetail": "No Action",
     "lastOnline": "2026-11-13 16:44:26",
+    "closedAt": "2026-12-23 14:05:14",
+    "mttrHours": 957.35,
     "isDuplicateLog": false
   },
   {
