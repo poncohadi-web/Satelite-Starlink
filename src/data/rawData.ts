@@ -12,8 +12,8 @@ export const INCIDENT_RECORDS: IncidentRecord[] = [
     "regional": "REGTSEL11",
     "incidentType": "DOWN",
     "status": "OPEN",
-    "rfoCategory": "PIC/Akses Lokasi",
-    "rfoDetail": "Saat ini perangkat offline, dan area lokasi masih dalam zona merah, masih menunggu informasi dari aparat kepolisian",
+    "rfoCategory": "Perangkat/Config",
+    "rfoDetail": "Saat ini perangkat offline, dan area lokasi masih dalam zona merah, masih menunggu informasi dari aparat kepolisian | Update: Info terakhir dr pic perangkat terindikasi tersambar petir untuk saat ini menunggu info lebih lanjut perbaikan bersama, plan teknisi onsite.",
     "lastOnline": "2026-11-10 09:19:53",
     "isDuplicateLog": false
   },
@@ -43,7 +43,7 @@ export const INCIDENT_RECORDS: IncidentRecord[] = [
     "incidentType": "DOWN",
     "status": "OPEN",
     "rfoCategory": "Power",
-    "rfoDetail": "Saat ini starlink offline, info PIC sedang pemadaman dan power dilokasi memang sering off",
+    "rfoDetail": "Saat ini starlink offline, info PIC sedang pemadaman dan power dilokasi memang sering off | Update: Starlink Offline, menunggu info dari PJS.",
     "lastOnline": "2026-11-24 08:53:49",
     "isDuplicateLog": false
   },
@@ -120,8 +120,8 @@ export const INCIDENT_RECORDS: IncidentRecord[] = [
     "regional": "REGTSEL11",
     "incidentType": "DOWN",
     "status": "OPEN",
-    "rfoCategory": "Power",
-    "rfoDetail": "Indikasi awal pada kelistrikan power off yang menyebabkan perangkat KIT Offline. Plan teknisi akan ke lokasi, dan masih di kordinasi terkait jadwal berangkat teknisi",
+    "rfoCategory": "PIC/Akses Lokasi",
+    "rfoDetail": "Indikasi awal pada kelistrikan power off yang menyebabkan perangkat KIT Offline. Plan teknisi akan ke lokasi, dan masih di kordinasi terkait jadwal berangkat teknisi | Update: Transportasi kelokasi penuh dan info dari teknisi hanya dapat diakses via laut (kapal). Info dari teknisi estimasi ada tiket kapal kembali sekitar tanggal 6 januari.",
     "lastOnline": "2026-12-18 09:23:13",
     "isDuplicateLog": false
   },
@@ -165,10 +165,12 @@ export const INCIDENT_RECORDS: IncidentRecord[] = [
     "siteName": "DAMER",
     "regional": "REGTSEL11",
     "incidentType": "DOWN",
-    "status": "OPEN",
-    "rfoCategory": "PIC/Akses Lokasi",
-    "rfoDetail": "Saat ini perangkat offline, info PIC baterai power dilokasi DROP | Update: Info dari PIC perangkat offline/padam karena dirusak oleh ODGJ, PIC belum dapat membantu pengecekan kelokasi karena ODGJ dilokasi membawa senjata tajam dan proses penanganan aparat setempat dan sudah dalam koordinasi dengan aparat desa setempat.",
+    "status": "CLOSED",
+    "rfoCategory": "Power",
+    "rfoDetail": "MCB di lokasi sudah di naikan kembali oleh PIC",
     "lastOnline": "2026-12-22 15:19:31",
+    "closedAt": "2026-12-31 09:51:00",
+    "mttrHours": 210.52,
     "isDuplicateLog": false
   },
   {
@@ -181,7 +183,7 @@ export const INCIDENT_RECORDS: IncidentRecord[] = [
     "incidentType": "DOWN",
     "status": "OPEN",
     "rfoCategory": "Power",
-    "rfoDetail": "Info PIC saat ini masih charging bateray",
+    "rfoDetail": "Info PIC saat ini masih charging bateray | Update: Masih on kordinasi dengan PIC terkait perangkat di lokasi.",
     "lastOnline": "2026-12-22 15:18:03",
     "isDuplicateLog": false
   },
@@ -193,10 +195,12 @@ export const INCIDENT_RECORDS: IncidentRecord[] = [
     "siteName": "DENDER",
     "regional": "REGTSEL11",
     "incidentType": "DOWN",
-    "status": "OPEN",
-    "rfoCategory": "PIC/Akses Lokasi",
-    "rfoDetail": "Saat ini planning kunjungan teknisi ke lokasi, teknisi masih menunggu jadwal transportasi ke lokasi | Update: Transportasi kelokasi penuh dan info dari teknisi hanya dapat diakses via laut (kapal). Info dari teknisi estimasi ada tiket kapal kembali sekitar tanggal 6 januari.",
+    "status": "CLOSED",
+    "rfoCategory": "Power",
+    "rfoDetail": "info PJS sempat ada issue mati kelistrikan/power",
     "lastOnline": "2026-12-22 15:21:49",
+    "closedAt": "2026-12-30 11:14:31",
+    "mttrHours": 187.88,
     "isDuplicateLog": false
   },
   {
